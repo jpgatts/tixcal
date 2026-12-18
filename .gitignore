@@ -1,0 +1,9 @@
+node_modules
+.output
+dist
+.wxt
+web-ext.config.ts
+*.log
+.DS_Store
+bench/.results
+playwright-report

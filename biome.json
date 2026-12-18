@@ -1,0 +1,38 @@
+{
+  "$schema": "https://biomejs.dev/schemas/2.6.10/schema.json",
+  "files": {
+    "includes": [
+      "entrypoints/**",
+      "src/**",
+      "tests/**",
+      "!tests/fixtures",
+      "bench/**",
+      "e2e/**",
+      "!bench/captures",
+      "!bench/.results",
+      "wxt.config.ts",
+      "vitest.config.ts",
+      "playwright.config.ts"
+    ]
+  },
+  "linter": {
+    "enabled": true,
+    "rules": {
+      "preset": "recommended",
+      "suspicious": {
+        "noShadowRestrictedNames": "error"
+      }
+    }
+  },
+  "formatter": {
+    "enabled": false,
+    "indentStyle": "space",
+    "indentWidth": 2,
+    "lineWidth": 100
+  },
+  "javascript": {
+    "formatter": {
+      "quoteStyle": "single"
+    }
+  }
+}

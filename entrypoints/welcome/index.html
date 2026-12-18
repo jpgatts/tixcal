@@ -1,0 +1,111 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title data-i18n="title">Welcome — TixCal</title>
+    <link rel="stylesheet" href="./style.css" />
+  </head>
+  <body>
+    <main class="page">
+      <header class="top">
+        <span id="brand-logo" aria-hidden="true"></span>
+        <p class="brand-name">TixCal</p>
+        <p class="brand-sub" data-i18n="brandSub">Tixeo for Proton Calendar</p>
+        <span id="top-badge" class="top-badge" hidden>
+          <span class="top-badge-dot" aria-hidden="true"></span>
+          <span id="top-badge-text"></span>
+        </span>
+      </header>
+
+      <div class="grid">
+        <div class="lead">
+          <h1 data-i18n="heading">Your Tixeo meetings, without leaving Proton Calendar.</h1>
+          <p class="intro" data-i18n="intro"></p>
+
+          <!-- The one thing to do, then where to go once it is done. -->
+          <section id="step" class="step" data-state="todo">
+            <h2 id="step-title">One thing to do: sign in to the Tixeo web client</h2>
+            <p class="step-text" id="step-text"></p>
+            <ul id="session-list" class="session-list" aria-live="polite"></ul>
+            <button type="button" id="open-calendar" class="btn secondary" hidden>
+              <svg width="14" height="14" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <rect x="2" y="3" width="12" height="11" rx="2" />
+                <path d="M2 6.5h12" />
+                <path d="M5.5 1.5v3" />
+                <path d="M10.5 1.5v3" />
+              </svg>
+              <span data-i18n="openCalendar">Open Proton Calendar</span>
+            </button>
+
+            <div class="servers">
+              <p class="servers-line"><span id="servers-label"></span> <span id="server-list"></span></p>
+              <button type="button" id="server-toggle" class="link-btn" aria-expanded="false" aria-controls="server-form" data-i18n="addServer">
+                Add a server
+              </button>
+              <form id="server-form" class="server-form" hidden>
+                <label for="server" data-i18n="serverLabel">Tixeo server address</label>
+                <input id="server" name="server" class="field" autocomplete="url" placeholder="tixeo.example.com" spellcheck="false" aria-describedby="server-error" required />
+                <p id="server-error" class="error" role="alert" hidden></p>
+                <div class="row">
+                  <button type="submit" class="btn primary" data-i18n="add">Add</button>
+                  <button type="button" id="server-cancel" class="btn secondary" data-i18n="cancel">Cancel</button>
+                </div>
+              </form>
+            </div>
+          </section>
+
+          <p id="error" class="error" role="alert" hidden></p>
+
+          <p class="tip">
+            <svg class="tip-icon" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <path d="M12 17v5" />
+              <path d="M5 17h14v-1.76a2 2 0 0 0-1.11-1.79l-1.78-.9A2 2 0 0 1 15 10.76V6h1a2 2 0 0 0 0-4H8a2 2 0 0 0 0 4h1v4.76a2 2 0 0 1-1.11 1.79l-1.78.9A2 2 0 0 0 5 15.24Z" />
+            </svg>
+            <span id="tip-text" data-i18n="tipText"></span>
+          </p>
+        </div>
+
+        <!-- The gesture in Proton's editor, and what the event gets: drawn, not a capture. -->
+        <div class="demo">
+          <figure>
+            <figcaption><span class="cap-num">1</span><span data-i18n="capChoose">You choose “Tixeo meeting”</span></figcaption>
+            <div class="editor">
+              <p class="editor-title" id="sample-event"></p>
+              <p class="editor-row">
+                <svg width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                  <rect x="2" y="3" width="12" height="11" rx="2" />
+                  <path d="M2 6.5h12M5.5 1.5v3M10.5 1.5v3" />
+                </svg>
+                <strong id="sample-day"></strong> <span class="editor-time">10:00 – 10:30</span>
+              </p>
+              <p class="editor-row">
+                <svg width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                  <rect x="1.5" y="4" width="9" height="8" rx="2" />
+                  <path d="M10.5 7l4-2.2v6.4l-4-2.2" />
+                </svg>
+                <span data-i18n="menuHeading">Video conferencing</span>
+              </p>
+              <div class="editor-menu">
+                <p>Proton Meet</p>
+                <p>Zoom</p>
+                <p class="chosen"><span id="menu-logo"></span><span data-i18n="menuItem">Tixeo meeting</span></p>
+              </div>
+            </div>
+          </figure>
+          <figure>
+            <figcaption><span class="cap-num">2</span><span data-i18n="capResult">The event gets the link and the PIN code</span></figcaption>
+            <dl class="editor result">
+              <dt data-i18n="location">Location</dt>
+              <dd id="sample-location"></dd>
+              <dt data-i18n="description">Description</dt>
+              <dd id="sample-block"></dd>
+            </dl>
+            <p class="demo-note" data-i18n="sampleNote"></p>
+          </figure>
+        </div>
+      </div>
+    </main>
+    <script type="module" src="./main.ts"></script>
+  </body>
+</html>

@@ -1,0 +1,56 @@
+# Each push and pull request runs typecheck, lint, tests, and builds both
+# Chrome and Firefox packages as workflow artifacts.
+# Visual captures (npm run test:visual) are not run here: their references
+# are generated on the developer's machine (macOS, local Chrome).
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version-file: .nvmrc
+          cache: npm
+
+      - name: Install
+        run: npm ci
+
+      - name: Audit (production dependencies)
+        run: npm audit --omit=dev --audit-level=high
+
+      - name: Types
+        run: npm run typecheck
+
+      - name: Lint
+        run: npx biome ci .
+
+      - name: Tests
+        run: npm test
+
+      - name: Chrome package
+        run: npm run zip
+
+      - name: Firefox package and sources
+        run: npm run zip:firefox
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: packages
+          path: dist/*.zip
+          retention-days: 14

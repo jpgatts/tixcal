@@ -1,0 +1,547 @@
+@import "../../src/shared/ui.css";
+
+:root {
+  --editor-bg: #ffffff;
+  --editor-menu-bg: #ffffff;
+  --demo-stage-bg:
+    radial-gradient(110% 90% at 90% 5%, rgba(238, 134, 31, 0.1), transparent 55%),
+    linear-gradient(180deg, #eaf0f9 0%, #e4ebf6 100%);
+  --page-halo:
+    radial-gradient(60% 100% at 15% 0%, rgba(47, 55, 75, 0.07), transparent 70%),
+    radial-gradient(50% 100% at 88% 0%, rgba(238, 134, 31, 0.08), transparent 65%);
+}
+
+@media (prefers-color-scheme: dark) {
+  :root {
+    --editor-bg: #151c2c;
+    --editor-menu-bg: #101624;
+    --demo-stage-bg:
+      radial-gradient(110% 90% at 90% 5%, rgba(238, 134, 31, 0.12), transparent 55%),
+      radial-gradient(100% 80% at 10% 100%, rgba(76, 114, 198, 0.16), transparent 60%),
+      linear-gradient(180deg, #1b2438 0%, #131a29 100%);
+    --page-halo:
+      radial-gradient(60% 100% at 15% 0%, rgba(47, 63, 102, 0.34), transparent 70%),
+      radial-gradient(50% 100% at 88% 0%, rgba(238, 134, 31, 0.1), transparent 65%);
+  }
+}
+
+body {
+  position: relative;
+  background: var(--bg);
+  font-size: 15px;
+  line-height: 1.55;
+  min-height: 100vh;
+}
+
+body::before {
+  content: "";
+  position: fixed;
+  inset: 0 0 auto 0;
+  height: 240px;
+  background: var(--page-halo);
+  pointer-events: none;
+  z-index: 0;
+}
+
+.page {
+  position: relative;
+  z-index: 1;
+  max-width: 1040px;
+  margin: 0 auto;
+  padding: 28px var(--space-6) 64px;
+}
+
+/* ── Top ── */
+
+.top {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.brand-logo {
+  flex: none;
+  display: block;
+}
+
+.brand-name {
+  font-size: 15px;
+  font-weight: 700;
+}
+
+.brand-sub {
+  font-size: 14.5px;
+  color: var(--muted);
+}
+
+.top-badge {
+  margin-left: auto;
+  font-family: var(--font-mono);
+  font-size: 11px;
+  font-weight: 500;
+  color: var(--muted);
+  background: var(--surface);
+  border: 1px solid var(--line-strong);
+  padding: 5px 10px;
+  border-radius: 99px;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  white-space: nowrap;
+}
+
+.top-badge-dot {
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: var(--ok-dot);
+  box-shadow: 0 0 6px var(--ok-glow);
+  flex: none;
+}
+
+.top-badge[data-state="out"] .top-badge-dot {
+  background: var(--accent);
+  box-shadow: 0 0 6px var(--accent-glow);
+}
+
+/* ── Two columns: what to do, and what it gives ── */
+
+.grid {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1.04fr);
+  gap: 44px;
+  align-items: start;
+  margin-top: 44px;
+}
+
+.lead h1 {
+  font-size: 34px;
+  font-weight: 700;
+  line-height: 1.12;
+  letter-spacing: -0.028em;
+  text-wrap: balance;
+}
+
+.intro {
+  margin-top: 14px;
+  font-size: 16px;
+  line-height: 1.52;
+  color: var(--muted);
+  max-width: 46ch;
+  text-wrap: pretty;
+}
+
+/* ── The step ── */
+
+.step {
+  margin-top: 26px;
+  padding: 20px 22px 18px;
+  border-radius: 14px;
+  background: var(--surface);
+  border: 1px solid var(--line-strong);
+  box-shadow: var(--shadow-card);
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 12px;
+}
+
+.step h2 {
+  font-size: 17px;
+  font-weight: 700;
+  line-height: 1.3;
+  letter-spacing: -0.015em;
+  text-wrap: balance;
+}
+
+.step-text {
+  font-size: var(--text-base);
+  line-height: 1.5;
+  color: var(--muted);
+  text-wrap: pretty;
+}
+
+.row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-2);
+}
+
+/* One line per account: the button to sign in and the wait for it, or who is in. */
+.session-list {
+  list-style: none;
+  margin: 2px 0 0;
+  padding: 0;
+  align-self: stretch;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.session-line {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 10px;
+}
+
+.session-line .btn {
+  flex: none;
+}
+
+.session-status {
+  align-self: stretch;
+  min-width: 0;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 10px 12px;
+  border-radius: 10px;
+  background: var(--surface-2);
+  border: 1px solid var(--line);
+}
+
+.session-icon {
+  flex: none;
+  width: 20px;
+  height: 20px;
+  border-radius: 50%;
+  display: grid;
+  place-items: center;
+}
+
+.session-line[data-state="signed-in"] .session-icon {
+  background: var(--ok-dot);
+  color: var(--band-ok-fg);
+  box-shadow: 0 0 0 3px rgba(52, 211, 153, 0.18);
+}
+
+.session-line[data-state="failed"] .session-icon {
+  background: var(--error-dot);
+  color: #ffffff;
+}
+
+/* Waiting for the sign-in, noticed without a click. */
+.session-line[data-state="signed-out"] .session-icon {
+  width: 16px;
+  height: 16px;
+  margin: 2px;
+  border: 2px solid var(--line-strong);
+  border-top-color: var(--accent);
+  animation: spin 0.9s linear infinite;
+}
+
+.session-text {
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 1px;
+  overflow-wrap: anywhere;
+}
+
+.session-who {
+  font-size: 13.5px;
+  font-weight: 600;
+  line-height: 1.3;
+  color: var(--fg);
+}
+
+.session-line[data-state="signed-out"] .session-who,
+.session-line[data-state="loading"] .session-text {
+  font-size: 13.5px;
+  font-weight: 500;
+  color: var(--muted);
+}
+
+.session-line[data-state="failed"] .session-who {
+  font-size: 13.5px;
+  font-weight: 500;
+  color: var(--error-fg);
+}
+
+.session-meta {
+  font-family: var(--font-mono);
+  font-size: 11.5px;
+  color: var(--muted);
+}
+
+/* The servers: a line, since the Tixeo cloud is there from the start. */
+.servers {
+  align-self: stretch;
+  margin-top: 2px;
+  padding-top: 12px;
+  border-top: 1px solid var(--line);
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 6px var(--space-4);
+  font-size: var(--text-md);
+  color: var(--muted);
+}
+
+.servers .link-btn {
+  font-size: var(--text-md);
+}
+
+.server-item + .server-item::before {
+  content: ", ";
+}
+
+.server-host {
+  font-family: var(--font-mono);
+  font-size: var(--text-sm);
+  font-weight: 600;
+  color: var(--fg);
+}
+
+.server-version {
+  font-family: var(--font-mono);
+  font-size: var(--text-sm);
+  font-variant-numeric: tabular-nums;
+}
+
+.server-version::before {
+  content: " · ";
+}
+
+.server-form {
+  flex-basis: 100%;
+  max-width: 420px;
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+  margin-top: var(--space-1);
+}
+
+.server-form label {
+  font-size: var(--text-md);
+  font-weight: 600;
+  color: var(--fg);
+}
+
+.server-form .row {
+  margin-top: 2px;
+}
+
+/* ── Error and tip ── */
+
+.lead > .error {
+  margin-top: var(--space-4);
+  font-size: var(--text-base);
+}
+
+.server-form .error {
+  font-size: var(--text-base);
+}
+
+.tip {
+  margin-top: 18px;
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+  color: var(--muted);
+  font-size: var(--text-md);
+  line-height: 1.55;
+  text-wrap: pretty;
+}
+
+.tip-icon {
+  flex: none;
+  margin-top: 2px;
+  color: var(--accent);
+}
+
+/* ── The illustration: Proton's editor inside the Instrument showcase ── */
+
+.demo {
+  border-radius: 14px;
+  padding: 18px;
+  background: var(--demo-stage-bg);
+  border: 1px solid var(--line-strong);
+  display: flex;
+  flex-direction: column;
+  gap: 18px;
+}
+
+.demo figure {
+  margin: 0;
+}
+
+.demo figcaption {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-bottom: 9px;
+  font-size: var(--text-md);
+  font-weight: 600;
+  color: var(--muted);
+}
+
+/* The two moments follow each other: the amber numbered badge says in which order. */
+.cap-num {
+  flex: none;
+  width: 20px;
+  height: 20px;
+  border-radius: 50%;
+  border: 1px solid rgba(238, 134, 31, 0.42);
+  background: rgba(238, 134, 31, 0.16);
+  color: var(--accent-text);
+  display: grid;
+  place-items: center;
+  font-family: var(--font-mono);
+  font-size: 10.5px;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+}
+
+.editor {
+  margin: 0;
+  border-radius: 11px;
+  background: var(--editor-bg);
+  border: 1px solid var(--line-strong);
+  box-shadow: var(--shadow-pop);
+  overflow: hidden;
+  font-size: 13px;
+  line-height: 1.45;
+}
+
+.editor-title {
+  padding: 12px var(--space-4) 9px;
+  font-size: 15.5px;
+  font-weight: 700;
+  letter-spacing: -0.01em;
+  border-bottom: 1px solid var(--line);
+}
+
+.editor-row {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  padding: 7px var(--space-4);
+  color: var(--muted);
+  font-size: var(--text-md);
+}
+
+.editor-row svg {
+  flex: none;
+}
+
+.editor-row strong {
+  color: var(--fg);
+  font-weight: 600;
+}
+
+.editor-time {
+  font-family: var(--font-mono);
+  font-size: var(--text-sm);
+  font-variant-numeric: tabular-nums;
+}
+
+.editor-menu {
+  width: 224px;
+  max-width: calc(100% - 54px);
+  margin: 0 var(--space-4) 12px 38px;
+  padding: 4px;
+  border-radius: 10px;
+  background: var(--editor-menu-bg);
+  border: 1px solid var(--line-strong);
+  box-shadow: var(--shadow-pop);
+}
+
+.editor-menu p {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  padding: 6px 9px;
+  border-radius: 7px;
+  color: var(--muted);
+  font-size: var(--text-md);
+}
+
+/* Orange for what the extension brings, here and in the result below. */
+.editor-menu .chosen {
+  background: var(--accent-soft);
+  border: 1px solid var(--accent-border);
+  color: var(--accent-text);
+  font-weight: 700;
+}
+
+.menu-logo {
+  display: block;
+}
+
+.result {
+  display: grid;
+  grid-template-columns: max-content minmax(0, 1fr);
+  gap: var(--space-2) 12px;
+  padding: 12px 14px;
+}
+
+.result dt {
+  padding-top: 7px;
+  font-size: var(--text-sm);
+  font-weight: 500;
+  color: var(--muted);
+}
+
+/* What the extension writes: the only orange of the drawing. */
+.result dd {
+  margin: 0;
+  min-width: 0;
+  padding: 7px 10px;
+  border-radius: var(--radius);
+  background: var(--accent-soft);
+  border: 1px solid var(--accent-border);
+  font-family: var(--font-mono);
+  font-size: 11.5px;
+  line-height: 1.5;
+  color: var(--fg);
+  font-variant-numeric: tabular-nums;
+}
+
+#sample-location,
+.block-line-url {
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.block-line {
+  display: block;
+}
+
+.demo-note {
+  margin: 7px 2px 0;
+  font-size: var(--text-sm);
+  color: var(--muted);
+}
+
+@media (max-width: 860px) {
+  .page {
+    padding: var(--space-5) var(--space-4) 48px;
+  }
+
+  .top {
+    flex-wrap: wrap;
+  }
+
+  .grid {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 32px;
+    margin-top: 28px;
+  }
+
+  .lead h1 {
+    font-size: 27px;
+  }
+
+  .intro {
+    font-size: 15px;
+  }
+
+  .step {
+    padding: 18px var(--space-4) var(--space-4);
+  }
+}
