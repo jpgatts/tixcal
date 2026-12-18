@@ -6,7 +6,8 @@
 
 <p align="center">
   <strong>Schedule, sync, and join Tixeo meetings directly from your web calendar.</strong><br />
-  Browser extension for Chrome and Firefox &middot; Currently supporting Proton Calendar
+  Browser extension for Chrome and Firefox &middot; Currently supporting Proton Calendar<br />
+  <a href="https://jpgatts.github.io/tixcal/">Website</a> &middot; <a href="https://jpgatts.github.io/tixcal/privacy.html">Privacy Policy</a>
 </p>
 
 <p align="center">

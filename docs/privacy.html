@@ -1,0 +1,172 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Privacy Policy — TixCal</title>
+  <meta
+    name="description"
+    content="Privacy Policy for the TixCal browser extension: zero data collected, zero servers, zero trackers."
+  />
+  <meta name="theme-color" content="#12192a" />
+  <link rel="canonical" href="https://jpgatts.github.io/tixcal/privacy.html" />
+  <link rel="icon" type="image/svg+xml" href="./assets/logo-tixeo-calendar.svg" />
+  <link rel="stylesheet" href="./styles.css" />
+  <script src="./site.js" defer></script>
+</head>
+<body>
+  <a class="skip-link" href="#main-content">Skip to main content</a>
+
+  <!-- Compact Sovereign Navy Header Band -->
+  <div class="hero-band compact">
+    <div class="container">
+      <header class="topbar">
+        <a class="brand" href="./">
+          <img src="./assets/logo-tixeo-calendar.svg" width="30" height="30" alt="" aria-hidden="true" />
+          <span>TixCal</span>
+        </a>
+
+        <nav class="nav" aria-label="Primary navigation">
+          <a href="./#features">Features</a>
+          <a href="./#how-it-works">How it works</a>
+          <a href="./privacy.html" aria-current="page" style="color: #ffffff;">Privacy Policy</a>
+        </nav>
+
+        <div class="topbar-actions">
+          <button
+            class="theme-toggle"
+            type="button"
+            id="theme-toggle"
+            aria-label="Switch light or dark theme"
+            title="Switch light or dark theme"
+          >
+            <svg class="icon-sun" width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <circle cx="12" cy="12" r="4" />
+              <path d="M12 2v2" /><path d="M12 20v2" />
+              <path d="m4.93 4.93 1.41 1.41" /><path d="m17.66 17.66 1.41 1.41" />
+              <path d="M2 12h2" /><path d="M20 12h2" />
+              <path d="m6.34 17.66-1.41 1.41" /><path d="m19.07 4.93-1.41 1.41" />
+            </svg>
+            <svg class="icon-moon" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <path d="M12 3a6 6 0 0 0 9 9 9 9 0 1 1-9-9Z" />
+            </svg>
+          </button>
+          <a class="btn btn-ghost btn-sm" href="https://github.com/jpgatts/tixcal" target="_blank" rel="noopener">GitHub</a>
+        </div>
+      </header>
+
+      <div class="privacy-hero-inner">
+        <a class="back-link" href="./">← Back to TixCal</a>
+        <h1>Privacy Policy</h1>
+        <p class="privacy-updated">Last updated: December 2026</p>
+      </div>
+    </div>
+  </div>
+
+  <main id="main-content" class="prose-section">
+    <div class="container">
+      <article class="prose">
+        <div class="summary-callout">
+          <span class="eyebrow">In Short</span>
+          <p>
+            TixCal <strong>collects no data</strong>. It has no servers of its own, no analytics, and no trackers. Information read from your calendar is sent exclusively to <strong>the Tixeo server you configured</strong>, solely to create, update, or delete the meetings you request.
+          </p>
+        </div>
+
+        <h2>What the Extension Reads</h2>
+        <ul>
+          <li>
+            <strong>In Proton Calendar</strong> (<code>calendar.proton.me</code>), only inside an event’s editor, card, or grid cell: the event title, date, time, time zone, recurrence rule, attendee addresses, Location, Description, and whether you organize the event. Nothing else from your calendar or Proton account is read.
+          </li>
+          <li>
+            <strong>From your Tixeo server</strong>: your name, e-mail address, and organizer profiles, in order to display the signed-in account and create meetings with the selected access options.
+          </li>
+          <li>
+            <strong>Tixeo web client cookies</strong> in your browser: TixCal reuses your existing Tixeo web client session instead of asking for your password. It reads the <code>XSRF-TOKEN</code> cookie to include it as the anti-CSRF header required by Tixeo, and observes session cookie changes to detect sign-in and sign-out. Cookie values are never stored or transmitted anywhere else (only a local hashed fingerprint is kept in browser session storage to detect session changes).
+          </li>
+        </ul>
+
+        <h2>What Is Sent, and to Whom</h2>
+        <p>
+          Sent exclusively to your configured Tixeo server (<code>cloud.tixeo.com</code> or an enterprise server you added) over HTTPS:
+        </p>
+        <ul>
+          <li>meeting title, start time, duration, time zone, and recurrence rule;</li>
+          <li>attendee e-mail addresses;</li>
+          <li>a randomly generated iCalendar UID;</li>
+          <li>meeting access options selected in the popup (PIN code, web access, phone, SIP).</li>
+        </ul>
+        <p>
+          Tixeo does not send invitation e-mails for these meetings (<code>sendEmail: false</code>): Proton Calendar sends invitations as usual. TixCal sends nothing to Proton or any other third party.
+        </p>
+
+        <h2>What Is Stored Locally</h2>
+        <ul>
+          <li>
+            <strong>Persistent local storage (<code>storage.local</code>)</strong>: the list of Tixeo servers you added and your preferred meeting access options per server and profile.
+          </li>
+          <li>
+            <strong>Session storage (<code>storage.session</code>, cleared when the browser closes)</strong>: each account’s last checked sign-in state (name, e-mail, profiles), IDs of meetings created in the last 24 hours, and a short log of recent sync operations shown in the popup.
+          </li>
+        </ul>
+        <p>All stored data stays on your device and is readable only by the extension.</p>
+
+        <h2>Permissions</h2>
+        <ul>
+          <li>
+            <strong>Host access to <code>calendar.proton.me</code></strong>: adds <em>Tixeo meeting</em> to Proton Calendar’s Video conferencing menu, writes the meeting link into the event, keeps the meeting in sync on edits/deletions, and displays <em>Join</em> buttons.
+          </li>
+          <li>
+            <strong>Host access to <code>cloud.tixeo.com</code></strong> (and <strong>optional host access</strong> to any self-hosted Tixeo server you explicitly add): creates, updates, and deletes your Tixeo meetings. Optional host access is requested only when you add a server and revoked when you remove it.
+          </li>
+          <li>
+            <strong><code>cookies</code></strong>: reuses your existing Tixeo web client session (<code>XSRF-TOKEN</code> header and sign-in detection).
+          </li>
+          <li>
+            <strong><code>storage</code></strong>: saves your server list, meeting access preferences, and session activity log locally.
+          </li>
+          <li>
+            <strong><code>scripting</code></strong> <em>(Chrome)</em>: updates already-open Proton Calendar tabs on install/update and runs a small isolated page-world reader to inspect event recurrence, time zones, and organizer status.
+          </li>
+        </ul>
+
+        <h2>Your Controls</h2>
+        <ul>
+          <li>Removing a server in the popup deletes its settings and revokes host access for that server.</li>
+          <li>Closing your browser clears session state and the recent activity log.</li>
+          <li>Uninstalling TixCal removes all locally stored extension data.</li>
+        </ul>
+        <p>Meetings created on your Tixeo server remain governed by your Tixeo server’s terms and policies.</p>
+
+        <h2>Contact</h2>
+        <p>
+          Questions or privacy inquiries can be opened via
+          <a href="https://github.com/jpgatts/tixcal/issues" target="_blank" rel="noopener">GitHub Issues</a>.
+        </p>
+      </article>
+    </div>
+  </main>
+
+  <!-- Sober Footer -->
+  <footer class="site-footer">
+    <div class="container">
+      <div class="footer-top">
+        <a class="brand" href="./">
+          <img src="./assets/logo-tixeo-calendar.svg" width="24" height="24" alt="" aria-hidden="true" />
+          <span>TixCal</span>
+        </a>
+
+        <div class="footer-links">
+          <a href="./">Home</a>
+          <a href="https://github.com/jpgatts/tixcal" target="_blank" rel="noopener">GitHub (jpgatts/tixcal)</a>
+          <a href="https://github.com/jpgatts/tixcal/blob/main/LICENSE" target="_blank" rel="noopener">MIT License</a>
+        </div>
+      </div>
+
+      <p class="disclaimer">
+        TixCal is an independent open-source project released under the MIT License. It is not affiliated with, sponsored by, or endorsed by Tixeo or Proton AG. Tixeo is a trademark of Tixeo; Proton and Proton Calendar are trademarks of Proton AG.
+      </p>
+    </div>
+  </footer>
+</body>
+</html>
