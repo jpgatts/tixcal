@@ -7,12 +7,12 @@
 <p align="center">
   <strong>Add a Tixeo meeting to any Proton Calendar event, in one click.</strong><br />
   Free, MIT open-source browser extension for Chrome and Firefox on desktop.<br />
-  <a href="https://chromewebstore.google.com/detail/tixcal-%E2%80%94-tixeo-for-proton/gfcokbjllppgdfjcecpjldpbibmgjcfk">Add to Chrome</a> &middot; <a href="https://jpgatts.github.io/tixcal/">Website</a> &middot; <a href="https://jpgatts.github.io/tixcal/privacy.html">Privacy Policy</a>
+  <a href="https://chromewebstore.google.com/detail/tixcal-%E2%80%94-tixeo-for-proton/gfcokbjllppgdfjcecpjldpbibmgjcfk">Add to Chrome</a> &middot; <a href="https://addons.mozilla.org/addon/tixcal/">Add to Firefox</a> &middot; <a href="https://jpgatts.github.io/tixcal/">Website</a> &middot; <a href="https://jpgatts.github.io/tixcal/privacy.html">Privacy Policy</a>
 </p>
 
 <p align="center">
   <a href="https://chromewebstore.google.com/detail/tixcal-%E2%80%94-tixeo-for-proton/gfcokbjllppgdfjcecpjldpbibmgjcfk"><img src="https://img.shields.io/badge/Chrome%20Web%20Store-Available-EE861F?style=flat-square" alt="Available on Chrome Web Store" /></a>
-  <img src="https://img.shields.io/badge/Firefox%20Add--ons-Pending%20Mozilla%20review-2F374B?style=flat-square" alt="Firefox Add-ons: Pending Mozilla review" />
+  <a href="https://addons.mozilla.org/addon/tixcal/"><img src="https://img.shields.io/badge/Firefox%20Add--ons-Available-EE861F?style=flat-square" alt="Available on Firefox Add-ons" /></a>
   <img src="https://img.shields.io/badge/privacy-zero%20data%20collected-1EA85A?style=flat-square" alt="Zero data collected" />
   <a href="LICENSE"><img src="https://img.shields.io/badge/license-MIT-3D4863?style=flat-square" alt="MIT License" /></a>
 </p>
@@ -85,7 +85,7 @@ Most days you never need to open the toolbar popup. When you do, it lets you che
 1. **Sign in to the Tixeo web client** (`https://cloud.tixeo.com/meet/` or your organization’s Tixeo 18.2+ server) in Chrome or Firefox on desktop.
 2. **Install TixCal:**
    - **Chrome:** [Add to Chrome from the Chrome Web Store](https://chromewebstore.google.com/detail/tixcal-%E2%80%94-tixeo-for-proton/gfcokbjllppgdfjcecpjldpbibmgjcfk)
-   - **Firefox:** Firefox Add-ons (AMO) — *Pending Mozilla review* (or load locally from source below)
+   - **Firefox:** [Add to Firefox from Firefox Add-ons](https://addons.mozilla.org/addon/tixcal/)
 3. **Open Proton Calendar**, create or open an event, choose **Tixeo meeting** under **Video conferencing**, and save as usual.
 
 <details>

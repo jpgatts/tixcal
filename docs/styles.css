@@ -460,20 +460,6 @@ summary:focus-visible,
   background-image: linear-gradient(180deg, var(--accent-hover) 0%, var(--accent) 100%);
 }
 
-/* Explicit transitional Firefox state (non-interactive, no #install loop) */
-.btn-pending {
-  background: var(--paper-tint);
-  color: var(--ink-soft);
-  border-color: var(--rule-strong);
-  cursor: default;
-}
-
-.btn-pending-tag {
-  font-size: 12px;
-  font-weight: 500;
-  color: var(--muted);
-}
-
 .btn-ink {
   background: var(--paper);
   color: var(--ink);
