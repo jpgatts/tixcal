@@ -5,9 +5,9 @@
 <h1 align="center">TixCal</h1>
 
 <p align="center">
-  <strong>Add, update, and join Tixeo meetings directly inside Proton Calendar.</strong><br />
-  Browser extension for Chrome and Firefox on desktop<br />
-  <a href="https://chromewebstore.google.com/detail/tixcal-%E2%80%94-tixeo-for-proton/gfcokbjllppgdfjcecpjldpbibmgjcfk">Chrome Web Store</a> &middot; <a href="https://jpgatts.github.io/tixcal/">Website</a> &middot; <a href="https://jpgatts.github.io/tixcal/privacy.html">Privacy Policy</a>
+  <strong>Add a Tixeo meeting to any Proton Calendar event, in one click.</strong><br />
+  Free, MIT open-source browser extension for Chrome and Firefox on desktop.<br />
+  <a href="https://chromewebstore.google.com/detail/tixcal-%E2%80%94-tixeo-for-proton/gfcokbjllppgdfjcecpjldpbibmgjcfk">Add to Chrome</a> &middot; <a href="https://jpgatts.github.io/tixcal/">Website</a> &middot; <a href="https://jpgatts.github.io/tixcal/privacy.html">Privacy Policy</a>
 </p>
 
 <p align="center">
@@ -18,49 +18,75 @@
 </p>
 
 <p align="center">
-  <img src="docs/assets/preview-welcome.png" alt="TixCal overview showing Proton Calendar integration" width="860" />
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="docs/assets/preview-proton-dark.png" />
+    <source media="(prefers-color-scheme: light)" srcset="docs/assets/preview-proton-light.png" />
+    <img src="docs/assets/preview-proton-light.png" alt="Proton Calendar event form showing Tixeo meeting in the Video conferencing menu, the Tixeo block written into Location and Description, and the confirmation toast" width="580" />
+  </picture>
 </p>
-
----
-
-## Why TixCal?
-
-If you use **Tixeo** for video meetings and **Proton Calendar** to organize your schedule, scheduling normally means switching between two apps and copying links by hand — and repeating the work every time an event moves.
-
-**TixCal keeps everything inside Proton Calendar:**
-
-- **One-click creation** — Adds **Tixeo meeting** to Proton Calendar's *Video conferencing* menu, alongside Proton Meet and Zoom. TixCal creates the meeting and adds its join link, PIN code (if enabled), and meeting ID into the event as a **Tixeo block**.
-- **Automatic updates & deletion** — Edit the title, date, time, duration, time zone, or attendees, drag or resize the event directly in Proton Calendar's web grid, or delete the event. TixCal updates or deletes the Tixeo meeting and shows a short confirmation message, including for recurring series (*this event*, *this and following*, *all events*).
-- **One-click join** — A **Join** button appears on the event card and calendar grid 5 minutes before the meeting starts.
-- **Multi-account & self-hosted Tixeo 18.2+** — Reuses your active Tixeo web client sign-in in the same browser. Works with `cloud.tixeo.com` and self-hosted enterprise servers (**Tixeo 18.2+**), with per-profile defaults for PIN code, web access, phone, and SIP.
-- **Private by design** — **Your browser → your Tixeo server.** TixCal has no server, zero analytics, and zero tracking. Proton Calendar continues to handle end-to-end encryption and send invitations.
-
-### Honest Limits
-
-- **Desktop web browsers only**: TixCal runs on `calendar.proton.me` in **Chrome and Firefox on desktop** (not in Proton's mobile or desktop apps), and requires being signed in to the **Tixeo web client** in the same browser (the installed Tixeo desktop app is not enough).
-- **Unsupported repeat rules**: Repeat rules Tixeo cannot represent (such as the fifth weekday of the month, multi-year intervals, or opaque imported rules) fall back to a single meeting for that date, with a clear warning explaining that following dates will not have a Tixeo meeting.
-- **Series edited separately**: If individual dates in a series were modified one by one, updating the whole series is skipped so those edits are not overwritten.
-- **Already started or past meetings**: Tixeo does not allow updating or deleting a meeting once it has started. Your event still saves in Proton Calendar, and TixCal explains why the meeting stayed unchanged.
-
----
-
-## At a Glance
 
 <p align="center">
-  <img src="docs/assets/preview-popup.png" alt="TixCal browser popup" width="320" />
+  <sub>Choose <strong>Tixeo meeting</strong> inside Proton Calendar’s <em>Video conferencing</em> menu. TixCal creates the meeting, adds its join link to Location and the <strong>Tixeo block</strong> (link, PIN code if enabled, meeting ID) to Description, and keeps it updated when the event moves.</sub>
 </p>
 
-From the toolbar popup you can check the connection between Proton Calendar and your Tixeo server at a glance, manage multiple Tixeo servers, configure default meeting access options (PIN code, web access, phone, SIP), and review recent activity.
+---
+
+## Stop switching tabs to schedule a Tixeo call
+
+- **Without TixCal:** Open Tixeo, create the meeting, copy the link and PIN code back into Proton Calendar, then reopen Tixeo every time the event moves or gets deleted.
+- **With TixCal:** Pick **Tixeo meeting** once inside Proton Calendar. Link, PIN code, and meeting ID fill in immediately, every edit or deletion stays in sync with a short confirmation message, and a **Join** button appears on the event card and calendar grid 5 minutes before start time.
+
+---
+
+## Sync & Honest Limits
+
+When you edit, drag, resize, or delete an event on `calendar.proton.me`, TixCal updates or deletes the linked Tixeo meeting for you. When Tixeo cannot mirror a change, TixCal tells you why and what to do next.
+
+| Situation | Behavior | Status |
+|---|---|---|
+| **Edits & drag-and-drop** | Title, date, time, duration, time zone, attendees, plus dragging or resizing an event directly in Proton Calendar’s web grid. | **Synced** |
+| **Recurring series** | Follows Proton’s choice (*this event*, *this and following*, or *all events*) whenever Tixeo supports the repeat rule. | **Synced** |
+| **Unsupported repeat rules** | Rules Tixeo cannot represent (such as the fifth weekday of the month, multi-year intervals, or opaque imported rules) create one meeting for that date and warn you clearly. | **Single meeting + warning** |
+| **Series edited separately** | If individual dates in a series were modified one by one, updating the whole series is skipped so those edits are not overwritten. | **Kept safe + notice** |
+| **Already started or past** | Tixeo does not allow updating or deleting a meeting once it has started. Your Proton event still saves, and TixCal explains what happened. | **Proton only + notice** |
+| **Five minutes before start** | A direct **Join** button appears on the event card and calendar grid. | **One-click join** |
+
+> **Requirements:** Runs on `calendar.proton.me` in **Chrome and Firefox on desktop** (not in Proton’s mobile or desktop apps), while signed in to the **Tixeo web client** (`cloud.tixeo.com` or self-hosted **Tixeo 18.2+**) in the same browser. Being signed in to the installed Tixeo desktop app is not enough.
+
+---
+
+## Zero Tracking. No TixCal Server.
+
+```text
+Your browser ────────────────────▶ Your Tixeo server
+```
+
+**TixCal has no server.** Event fields read from Proton Calendar travel directly over HTTPS from your browser to the Tixeo server you configured. Proton Calendar continues to handle end-to-end encryption and send invitations as usual.
+
+- **What TixCal uses:** only the event you open, edit, or drag; your existing Tixeo web client sign-in in the same browser; local browser storage on your device for your server list and default meeting access options.
+- **What TixCal never does:** never asks for or stores your Tixeo or Proton password; never sends data to analytics, trackers, or any intermediary server; never alters Proton Calendar’s encryption or invitation e-mails.
+
+See the full [Privacy Policy](docs/privacy.md) (also published at [jpgatts.github.io/tixcal/privacy.html](https://jpgatts.github.io/tixcal/privacy.html)).
+
+---
+
+## Multi-Server & Meeting Defaults
+
+Most days you never need to open the toolbar popup. When you do, it lets you check connection status at a glance, manage `cloud.tixeo.com` alongside self-hosted **Tixeo 18.2+** servers (host permissions are requested only when you add a server and revoked when you remove it), choose per-profile defaults (PIN code, web access, phone, SIP), and review recent local activity.
+
+<p align="center">
+  <img src="docs/assets/preview-popup.png" alt="TixCal browser toolbar popup showing connected status between Proton Calendar and cloud.tixeo.com along with meeting access defaults" width="300" />
+</p>
 
 ---
 
 ## Getting Started
 
-1. **Sign in to the Tixeo web client** (`https://cloud.tixeo.com/meet/` or your organization's Tixeo 18.2+ server) in Chrome or Firefox on desktop.
-2. **Install TixCal**:
-   - **Chrome**: [Add to Chrome from the Chrome Web Store](https://chromewebstore.google.com/detail/tixcal-%E2%80%94-tixeo-for-proton/gfcokbjllppgdfjcecpjldpbibmgjcfk)
-   - **Firefox**: Firefox Add-ons (AMO) — *Pending Mozilla review* (or load locally from source below)
-3. **Open Proton Calendar**, create or open an event, open **Video conferencing**, and choose **Tixeo meeting**. Save as usual: Proton encrypts the event and sends invitations.
+1. **Sign in to the Tixeo web client** (`https://cloud.tixeo.com/meet/` or your organization’s Tixeo 18.2+ server) in Chrome or Firefox on desktop.
+2. **Install TixCal:**
+   - **Chrome:** [Add to Chrome from the Chrome Web Store](https://chromewebstore.google.com/detail/tixcal-%E2%80%94-tixeo-for-proton/gfcokbjllppgdfjcecpjldpbibmgjcfk)
+   - **Firefox:** Firefox Add-ons (AMO) — *Pending Mozilla review* (or load locally from source below)
+3. **Open Proton Calendar**, create or open an event, choose **Tixeo meeting** under **Video conferencing**, and save as usual.
 
 <details>
 <summary><strong>Install locally from source (Chrome / Firefox)</strong></summary>
@@ -73,8 +99,8 @@ npm run build          # Chrome (MV3) -> dist/chrome-mv3/
 npm run build:firefox  # Firefox (MV2) -> dist/firefox-mv2/
 ```
 
-- **Chrome**: open `chrome://extensions`, enable **Developer mode**, click **Load unpacked**, and select `dist/chrome-mv3`.
-- **Firefox**: open `about:debugging#/runtime/this-firefox`, click **Load Temporary Add-on**, and select `dist/firefox-mv2/manifest.json`.
+- **Chrome:** open `chrome://extensions`, enable **Developer mode**, click **Load unpacked**, and select `dist/chrome-mv3`.
+- **Firefox:** open `about:debugging#/runtime/this-firefox`, click **Load Temporary Add-on**, and select `dist/firefox-mv2/manifest.json`.
 
 </details>
 
@@ -82,14 +108,12 @@ npm run build:firefox  # Firefox (MV2) -> dist/firefox-mv2/
 
 ## Roadmap
 
-- **Proton Calendar (Available now)** — Full creation, edit and drag-and-drop updates, recurring series handling, deletion, and 5-minute Join buttons on `calendar.proton.me` (Chrome and Firefox on desktop; English and French UI). Published on the Chrome Web Store; Firefox Add-ons listing pending Mozilla review.
+- **Proton Calendar (Available now)** — Full creation, edit and drag-and-drop updates, recurring series handling, deletion, and 5-minute Join buttons on `calendar.proton.me` (Chrome and Firefox on desktop; English and French UI).
 - **Google Calendar (Planned, not built yet)** — Next web calendar planned on the same direct browser-to-Tixeo architecture. No release date yet.
 
 ---
 
-## Privacy & Independence
-
-TixCal collects **no data** and **has no server**. Event fields travel directly over HTTPS from your browser to the Tixeo server you configured (`Your browser → your Tixeo server`). See the full [Privacy Policy](docs/privacy.md).
+## Independence & License
 
 *TixCal is an independent open-source project licensed under the [MIT License](LICENSE). It is not affiliated with, sponsored by, or endorsed by Tixeo or Proton AG. Tixeo is a trademark of Tixeo; Proton and Proton Calendar are trademarks of Proton AG.*
 
