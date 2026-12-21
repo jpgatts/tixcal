@@ -3,19 +3,19 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>TixCal — Schedule, sync, and join Tixeo meetings from your web calendar</title>
+  <title>TixCal: Tixeo meetings in Proton Calendar</title>
   <meta
     name="description"
-    content="Open-source browser extension for Chrome and Firefox that brings one-click Tixeo video meetings into Proton Calendar — with zero passwords to share, zero tracking, and zero intermediary servers."
+    content="Add a Tixeo meeting to any Proton Calendar event in one click. Free, MIT open-source extension for Chrome and Firefox on desktop with no TixCal server, no stored passwords, and zero tracking."
   />
-  <meta name="theme-color" content="#12192a" />
+  <meta name="theme-color" content="#141c2d" />
   <link rel="canonical" href="https://jpgatts.github.io/tixcal/" />
   <link rel="icon" type="image/svg+xml" href="./assets/logo-tixeo-calendar.svg" />
   <meta property="og:type" content="website" />
-  <meta property="og:title" content="TixCal — Tixeo meetings inside your web calendar" />
+  <meta property="og:title" content="TixCal: Tixeo meetings in Proton Calendar" />
   <meta
     property="og:description"
-    content="Schedule, sync, and join Tixeo video meetings directly from Proton Calendar. Free, open-source extension for Chrome and Firefox with zero data collected."
+    content="Schedule, sync, and join Tixeo meetings directly inside Proton Calendar. Runs entirely in your browser: your browser to your Tixeo server, with zero tracking."
   />
   <meta property="og:url" content="https://jpgatts.github.io/tixcal/" />
   <meta property="og:image" content="https://jpgatts.github.io/tixcal/assets/preview-welcome.png" />
@@ -25,276 +25,548 @@
 <body>
   <a class="skip-link" href="#main-content">Skip to main content</a>
 
-  <!-- Sovereign Navy Hero Band -->
-  <div class="hero-band">
+  <div class="topbar-wrap">
     <div class="container">
       <header class="topbar">
         <a class="brand" href="./">
-          <img src="./assets/logo-tixeo-calendar.svg" width="30" height="30" alt="" aria-hidden="true" />
+          <img src="./assets/logo-tixeo-calendar.svg" width="28" height="28" alt="" aria-hidden="true" />
           <span>TixCal</span>
         </a>
 
         <nav class="nav" aria-label="Primary navigation">
-          <a href="#features">Features</a>
-          <a href="#how-it-works">How it works</a>
-          <a href="#privacy">Privacy</a>
+          <a href="#sync">Sync &amp; limits</a>
+          <a href="#servers">Multi-server</a>
+          <a href="#privacy">Privacy &amp; IT</a>
           <a href="#roadmap">Roadmap</a>
+          <a href="#install">Install</a>
         </nav>
 
-        <div class="topbar-actions">
+        <div class="topbar-right">
           <button
-            class="theme-toggle"
-            type="button"
+            class="theme-btn"
             id="theme-toggle"
-            aria-label="Switch light or dark theme"
-            title="Switch light or dark theme"
+            type="button"
+            aria-pressed="false"
+            aria-label="Switch to dark theme"
+            title="Switch to dark theme"
           >
-            <svg class="icon-sun" width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <svg class="icon-sun" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
               <circle cx="12" cy="12" r="4" />
-              <path d="M12 2v2" /><path d="M12 20v2" />
-              <path d="m4.93 4.93 1.41 1.41" /><path d="m17.66 17.66 1.41 1.41" />
-              <path d="M2 12h2" /><path d="M20 12h2" />
-              <path d="m6.34 17.66-1.41 1.41" /><path d="m19.07 4.93-1.41 1.41" />
+              <path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M6.34 17.66l-1.41 1.41M19.07 4.93l-1.41 1.41" />
             </svg>
-            <svg class="icon-moon" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <svg class="icon-moon" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
               <path d="M12 3a6 6 0 0 0 9 9 9 9 0 1 1-9-9Z" />
             </svg>
+            <span class="theme-btn-label">Dark</span>
           </button>
-          <a class="btn btn-ghost btn-sm" href="https://github.com/jpgatts/tixcal" target="_blank" rel="noopener">GitHub</a>
+          <a class="btn btn-ink btn-sm" href="https://github.com/jpgatts/tixcal" target="_blank" rel="noopener">
+            <svg width="15" height="15" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+              <path d="M12 .5C5.65.5.5 5.65.5 12c0 5.08 3.29 9.39 7.86 10.91.58.11.79-.25.79-.56 0-.28-.01-1.02-.02-2-3.2.69-3.88-1.54-3.88-1.54-.52-1.33-1.28-1.69-1.28-1.69-1.05-.71.08-.7.08-.7 1.16.08 1.77 1.19 1.77 1.19 1.03 1.77 2.7 1.26 3.36.96.1-.75.4-1.26.73-1.55-2.55-.29-5.24-1.28-5.24-5.69 0-1.26.45-2.29 1.19-3.09-.12-.29-.52-1.46.11-3.05 0 0 .97-.31 3.18 1.18a11.05 11.05 0 0 1 5.79 0c2.21-1.49 3.18-1.18 3.18-1.18.63 1.59.23 2.76.11 3.05.74.8 1.19 1.83 1.19 3.09 0 4.42-2.69 5.4-5.25 5.68.41.36.78 1.06.78 2.14 0 1.54-.01 2.79-.01 3.17 0 .31.21.68.8.56A11.51 11.51 0 0 0 23.5 12C23.5 5.65 18.35.5 12 .5Z" />
+            </svg>
+            GitHub
+          </a>
         </div>
       </header>
-
-      <div class="hero-center">
-        <!-- Signature connection bridge motif -->
-        <div class="bridge-emblem" aria-label="Direct browser connection between Proton Calendar and Tixeo">
-          <span class="emblem-node">Proton Calendar</span>
-          <span class="emblem-wire" aria-hidden="true">
-            <span class="wire-bar"></span>
-            <span class="wire-check">✓</span>
-            <span class="wire-bar"></span>
-          </span>
-          <span class="emblem-node">Tixeo</span>
-        </div>
-
-        <h1>Schedule, sync, and join Tixeo meetings without leaving your calendar.</h1>
-        <p class="hero-lead">
-          A lightweight, open-source extension for Chrome and Firefox that connects Proton Calendar directly to your Tixeo server — with zero passwords to share and zero data collected.
-        </p>
-
-        <div class="hero-actions">
-          <a class="btn btn-primary" href="#how-it-works">
-            Install TixCal
-            <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-              <path d="M5 12h14" /><path d="m12 5 7 7-7 7" />
-            </svg>
-          </a>
-          <a class="btn btn-ghost" href="https://github.com/jpgatts/tixcal" target="_blank" rel="noopener">View source on GitHub</a>
-        </div>
-
-        <div class="hero-badges">
-          <span><i class="status-dot" aria-hidden="true"></i>Chrome &amp; Firefox</span>
-          <span><i class="status-dot amber" aria-hidden="true"></i>Web Store &amp; AMO coming soon</span>
-          <span><i class="status-dot" aria-hidden="true"></i>MIT Open Source</span>
-        </div>
-      </div>
-    </div>
-  </div>
-
-  <!-- Overlapping Dual Product Showcase -->
-  <div class="container stage-wrap">
-    <div class="showcase-duo">
-      <figure class="shot-frame">
-        <img
-          src="./assets/preview-welcome.png"
-          alt="TixCal integrated inside Proton Calendar's Video conferencing menu with Tixeo meeting selected and link and PIN code auto-filled"
-        />
-        <figcaption class="shot-meta">
-          <span>Proton Calendar integration</span>
-          <span>Auto-filled link · PIN · Meeting ID</span>
-        </figcaption>
-      </figure>
-
-      <figure class="shot-frame">
-        <img
-          src="./assets/preview-popup.png"
-          alt="TixCal browser toolbar popup showing live connection status and meeting access controls for PIN code, web, phone, and SIP"
-        />
-        <figcaption class="shot-meta">
-          <span>Toolbar popup</span>
-          <span>Tixeo 18.2+</span>
-        </figcaption>
-      </figure>
     </div>
   </div>
 
   <main id="main-content">
-    <!-- Value Proposition: 5 Concrete Benefits -->
-    <section class="section" id="features">
+    <!-- Hero: Organizer value proposition + live Proton Calendar demo above the fold -->
+    <section class="hero">
       <div class="container">
-        <div class="section-head">
-          <div>
-            <span class="eyebrow">Why TixCal</span>
-            <h2>Built for everyday calendar workflows.</h2>
-          </div>
-          <p>Keep the privacy of Tixeo and Proton Calendar without switching tabs or copying meeting links by hand.</p>
-        </div>
-
-        <div class="feature-layout">
-          <div class="feature-list" role="tablist" aria-label="Key TixCal benefits">
-            <button class="feature-row active" type="button" role="tab" aria-selected="true" data-feat="schedule">
-              <span class="feature-num">01</span>
-              <div>
-                <h3>One-click scheduling</h3>
-                <p>Adds <strong>Tixeo meeting</strong> right into the Video conferencing menu alongside Proton Meet and Zoom. Link, PIN code, and meeting ID fill in automatically.</p>
-              </div>
-            </button>
-
-            <button class="feature-row" type="button" role="tab" aria-selected="false" data-feat="sync">
-              <span class="feature-num">02</span>
-              <div>
-                <h3>Full sync, recurrences included</h3>
-                <p>Change the title, time, duration, time zone, or attendees — or delete an event or recurring series (<em>this event</em>, <em>this &amp; following</em>, <em>all events</em>) — and Tixeo stays aligned.</p>
-              </div>
-            </button>
-
-            <button class="feature-row" type="button" role="tab" aria-selected="false" data-feat="join">
-              <span class="feature-num">03</span>
-              <div>
-                <h3>Join button 5 minutes before start</h3>
-                <p>A direct <strong>Join</strong> button appears on your event card and calendar grid five minutes before your meeting starts.</p>
-              </div>
-            </button>
-
-            <button class="feature-row" type="button" role="tab" aria-selected="false" data-feat="session">
-              <span class="feature-num">04</span>
-              <div>
-                <h3>Zero passwords, zero intermediary server</h3>
-                <p>Reuses your active Tixeo web client session directly in your browser. No extra login, no cloud relay, and no data stored outside your device.</p>
-              </div>
-            </button>
-
-            <button class="feature-row" type="button" role="tab" aria-selected="false" data-feat="enterprise">
-              <span class="feature-num">05</span>
-              <div>
-                <h3>Multi-account &amp; Tixeo 18.2+ servers</h3>
-                <p>Works with <code>cloud.tixeo.com</code> and self-hosted enterprise servers, with per-profile controls for PIN code, web, phone (PSTN), and SIP access.</p>
-              </div>
-            </button>
-          </div>
-
-          <aside class="inspector-card" aria-live="polite">
-            <span class="inspector-badge" id="ins-badge">01 · Scheduling</span>
-            <h3 id="ins-title">Native inside your event editor</h3>
-            <p class="inspector-desc" id="ins-desc">
-              Pick “Tixeo meeting” once and TixCal creates the room immediately, inserting the join link, PIN code, and meeting ID before Proton encrypts and sends invitations.
+        <div class="hero-grid">
+          <div class="hero-copy">
+            <h1>Add a Tixeo meeting to any Proton Calendar event, in one click.</h1>
+            <p class="hero-lead">
+              Choose <strong>Tixeo meeting</strong> inside Proton Calendar’s Video conferencing menu. TixCal creates the meeting, writes its link, PIN code, and meeting ID into the event, and keeps it updated when the event moves. You stop opening Tixeo just to schedule.
             </p>
-            <div class="inspector-mock" id="ins-mock">
-              <div class="mock-pill highlight"><span>Video conferencing</span><strong>Tixeo meeting ✓</strong></div>
-              <div class="mock-pill"><span>PIN code</span><strong>482913</strong></div>
-              <div class="mock-pill ok"><span>Invitations</span><strong>Sent by Proton Calendar</strong></div>
+
+            <div class="hero-actions">
+              <a
+                class="btn btn-primary"
+                href="https://chromewebstore.google.com/detail/tixcal-%E2%80%94-tixeo-for-proton/gfcokbjllppgdfjcecpjldpbibmgjcfk"
+                target="_blank"
+                rel="noopener"
+              >
+                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+                  <circle cx="12" cy="12" r="9.5" stroke="currentColor" stroke-width="1.9" />
+                  <circle cx="12" cy="12" r="3.6" fill="currentColor" />
+                  <path d="M12 8.4h8.8M8.88 13.8 4.5 6.2M15.12 13.8l-4.38 7.6" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" />
+                </svg>
+                Add to Chrome
+              </a>
+
+              <span class="btn btn-pending" aria-disabled="true">
+                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+                  <circle cx="12" cy="12" r="9.2" fill="#3b82f6" fill-opacity="0.2" stroke="#2563eb" stroke-width="1.5" />
+                  <path d="M18.6 8.1c-.6-1.4-1.8-2.5-3.2-3 .8.8 1.2 1.8 1.1 2.9-1.2-.8-2.6-.9-3.9-.4.8.5 1.4 1.2 1.6 2-.8-.2-1.8.1-2.4.7-.9.9-.8 2.4.2 3.3.9.8 2.4.8 3.4.2-.5 1.4-1.8 2.4-3.4 2.4-2.2 0-3.9-1.7-3.9-3.9 0-1.5.8-2.8 2-3.4-.3-1.3-.1-2.6.7-3.7-1.4.4-2.6 1.3-3.5 2.5-.5-1-.6-2-.3-3C4.6 6.2 3 9 3 12.1c0 5 4 9 9 9 5.1 0 9-4 9-9.1 0-1.4-.2-2.7-.4-3.9Z" fill="#e86f15" />
+                </svg>
+                <span>Firefox</span>
+                <span class="btn-pending-tag">Pending Mozilla review</span>
+              </span>
+
+              <a class="btn btn-ink" href="https://github.com/jpgatts/tixcal" target="_blank" rel="noopener">
+                View source
+              </a>
             </div>
-          </aside>
+
+            <div class="hero-meta">
+              <p>
+                <strong>Desktop Chrome &amp; Firefox:</strong> runs on <span class="mono">calendar.proton.me</span> (web) while signed in to the Tixeo web client (<span class="mono">cloud.tixeo.com</span> or self-hosted Tixeo 18.2+).
+              </p>
+              <p>
+                <strong>Independent &amp; MIT open source:</strong> not affiliated with, sponsored by, or endorsed by Tixeo or Proton AG.
+              </p>
+            </div>
+          </div>
+
+          <figure class="pcal-figure">
+            <div class="pcal-window">
+              <div class="pcal-chrome">
+                <span class="pcal-chrome-left">
+                  <span class="pcal-dots" aria-hidden="true"><i></i><i></i><i></i></span>
+                  <span class="pcal-chrome-url" aria-hidden="true">https://calendar.proton.me</span>
+                </span>
+                <span class="pcal-chrome-right">
+                  <span class="pcal-connected" aria-hidden="true">TixCal connected</span>
+                  <button class="pcal-replay" id="demo-replay" type="button">
+                    <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                      <path d="M3 12a9 9 0 1 0 3-6.7L3 8" />
+                      <path d="M3 3v5h5" />
+                    </svg>
+                    Replay
+                  </button>
+                </span>
+              </div>
+
+              <div class="pcal-week-strip" aria-hidden="true">
+                <span>Wed 16</span>
+                <span class="pcal-day-active">Thu 17</span>
+                <span>Fri 18</span>
+              </div>
+
+              <div class="pcal-stage">
+                <div class="pcal-popover">
+                  <div class="pp-header" aria-hidden="true">
+                    <svg width="14" height="14" viewBox="0 0 24 24" fill="currentColor">
+                      <circle cx="9" cy="6" r="1.6" /><circle cx="15" cy="6" r="1.6" />
+                      <circle cx="9" cy="12" r="1.6" /><circle cx="15" cy="12" r="1.6" />
+                      <circle cx="9" cy="18" r="1.6" /><circle cx="15" cy="18" r="1.6" />
+                    </svg>
+                    <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round">
+                      <path d="M18 6 6 18M6 6l12 12" />
+                    </svg>
+                  </div>
+
+                  <div class="pp-body">
+                    <!-- Decorative Proton fields (hidden from screen readers; described in figcaption) -->
+                    <div class="pp-row" aria-hidden="true">
+                      <span class="pp-ic">
+                        <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round"><path d="M4 7h16M4 12h12M4 17h8" /></svg>
+                      </span>
+                      <div class="pp-input title-focus">Q1 Security Review</div>
+                    </div>
+
+                    <div class="pp-row" aria-hidden="true">
+                      <span class="pp-ic">
+                        <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9"><circle cx="12" cy="12" r="9" /><path d="M12 7v5l3 2" stroke-linecap="round" /></svg>
+                      </span>
+                      <div class="pp-dt-line">
+                        <span>Dec 17, 2026 · 10:00 to 10:45</span>
+                        <span class="pp-repeat-chip">
+                          <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M17 2l4 4-4 4" /><path d="M3 11v-1a4 4 0 0 1 4-4h14" /><path d="M7 22l-4-4 4-4" /><path d="M21 13v1a4 4 0 0 1-4 4H3" /></svg>
+                          Repeat weekly
+                        </span>
+                      </div>
+                    </div>
+
+                    <div class="pp-row" aria-hidden="true">
+                      <span class="pp-ic">
+                        <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2" /><circle cx="9" cy="7" r="4" /><path d="M22 21v-2a4 4 0 0 0-3-3.87M16 3.13a4 4 0 0 1 0 7.75" /></svg>
+                      </span>
+                      <div class="pp-input attendees">claire@company.eu, marc@company.eu</div>
+                    </div>
+
+                    <!-- Location (filled by TixCal) -->
+                    <div class="pp-row" aria-hidden="true">
+                      <span class="pp-ic">
+                        <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9"><path d="M21 10c0 7-9 13-9 13s-9-6-9-13a9 9 0 0 1 18 0z" /><circle cx="12" cy="10" r="3" /></svg>
+                      </span>
+                      <div class="pcal-auto-loc neutral" id="demo-loc">Add location</div>
+                    </div>
+
+                    <!-- Interactive Video Conferencing provider group -->
+                    <div class="pp-row">
+                      <span class="pp-ic" aria-hidden="true">
+                        <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9"><polygon points="23 7 16 12 23 17 23 7" /><rect x="1" y="5" width="15" height="14" rx="2" /></svg>
+                      </span>
+                      <div class="pp-conf-stack">
+                        <div class="pp-conf-bar" aria-hidden="true">
+                          <span class="pp-conf-link" id="demo-conf-link">Add video conferencing</span>
+                          <span class="pp-conf-caret">
+                            <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round">
+                              <path d="m6 9 6 6 6-6" />
+                            </svg>
+                          </span>
+                        </div>
+
+                        <div class="pcal-menu" role="group" aria-label="Video conferencing providers">
+                          <button class="pcal-opt other" type="button" data-prov="proton" aria-pressed="false">
+                            <span class="pcal-opt-l">
+                              <span class="prov-dot proton" aria-hidden="true">
+                                <svg width="10" height="10" viewBox="0 0 24 24" fill="currentColor"><path d="M12 2 3 7v10l9 5 9-5V7l-9-5Zm0 3.2L17.8 8.4 12 11.6 6.2 8.4 12 5.2Z" /></svg>
+                              </span>
+                              <span>Proton Meet</span>
+                            </span>
+                          </button>
+                          <button class="pcal-opt other" type="button" data-prov="zoom" aria-pressed="false">
+                            <span class="pcal-opt-l">
+                              <span class="prov-dot zoom" aria-hidden="true">
+                                <svg width="10" height="10" viewBox="0 0 24 24" fill="currentColor"><rect x="2" y="6" width="14" height="12" rx="3" /><path d="M17 10.5 22 7.5v9l-5-3v-3Z" /></svg>
+                              </span>
+                              <span>Zoom</span>
+                            </span>
+                          </button>
+                          <button class="pcal-opt tixeo" type="button" data-prov="tixeo" aria-pressed="false">
+                            <span class="pcal-opt-l">
+                              <svg width="16" height="16" viewBox="0 0 100 100" aria-hidden="true">
+                                <g transform="translate(3,3) scale(0.94)">
+                                  <g transform="rotate(0 50 50)" fill="#EE861F"><circle cx="50" cy="13.5" r="9.0" /><path d="M31.6 21.8 Q30.6 20.4 32.1 19.6 L36.2 17.5 Q37.7 16.8 38.7 18.2 A12.8 12.8 0 0 0 61.3 18.2 Q62.3 16.8 63.8 17.5 L67.9 19.6 Q69.4 20.4 68.4 21.8 L60.2 33.1 Q59.3 34.4 57.8 33.7 A18.2 18.2 0 0 0 42.2 33.7 Q40.7 34.4 39.8 33.1 Z" /></g>
+                                  <g transform="rotate(72 50 50)" fill="currentColor"><circle cx="50" cy="13.5" r="9.0" /><path d="M31.6 21.8 Q30.6 20.4 32.1 19.6 L36.2 17.5 Q37.7 16.8 38.7 18.2 A12.8 12.8 0 0 0 61.3 18.2 Q62.3 16.8 63.8 17.5 L67.9 19.6 Q69.4 20.4 68.4 21.8 L60.2 33.1 Q59.3 34.4 57.8 33.7 A18.2 18.2 0 0 0 42.2 33.7 Q40.7 34.4 39.8 33.1 Z" /></g>
+                                  <g transform="rotate(144 50 50)" fill="#EE861F"><circle cx="50" cy="13.5" r="9.0" /><path d="M31.6 21.8 Q30.6 20.4 32.1 19.6 L36.2 17.5 Q37.7 16.8 38.7 18.2 A12.8 12.8 0 0 0 61.3 18.2 Q62.3 16.8 63.8 17.5 L67.9 19.6 Q69.4 20.4 68.4 21.8 L60.2 33.1 Q59.3 34.4 57.8 33.7 A18.2 18.2 0 0 0 42.2 33.7 Q40.7 34.4 39.8 33.1 Z" /></g>
+                                  <g transform="rotate(216 50 50)" fill="#EE861F"><circle cx="50" cy="13.5" r="9.0" /><path d="M31.6 21.8 Q30.6 20.4 32.1 19.6 L36.2 17.5 Q37.7 16.8 38.7 18.2 A12.8 12.8 0 0 0 61.3 18.2 Q62.3 16.8 63.8 17.5 L67.9 19.6 Q69.4 20.4 68.4 21.8 L60.2 33.1 Q59.3 34.4 57.8 33.7 A18.2 18.2 0 0 0 42.2 33.7 Q40.7 34.4 39.8 33.1 Z" /></g>
+                                  <g transform="rotate(288 50 50)" fill="currentColor"><circle cx="50" cy="13.5" r="9.0" /><path d="M31.6 21.8 Q30.6 20.4 32.1 19.6 L36.2 17.5 Q37.7 16.8 38.7 18.2 A12.8 12.8 0 0 0 61.3 18.2 Q62.3 16.8 63.8 17.5 L67.9 19.6 Q69.4 20.4 68.4 21.8 L60.2 33.1 Q59.3 34.4 57.8 33.7 A18.2 18.2 0 0 0 42.2 33.7 Q40.7 34.4 39.8 33.1 Z" /></g>
+                                </g>
+                              </svg>
+                              <span>Tixeo meeting</span>
+                            </span>
+                            <span class="pcal-opt-tag">by TixCal</span>
+                          </button>
+                        </div>
+                      </div>
+                    </div>
+
+                    <!-- Description (filled by TixCal with Tixeo block) -->
+                    <div class="pp-row" aria-hidden="true">
+                      <span class="pp-ic">
+                        <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round"><path d="M4 6h16M4 11h16M4 16h10" /></svg>
+                      </span>
+                      <div class="pcal-auto-desc neutral" id="demo-desc">Add description</div>
+                    </div>
+
+                    <div class="pp-footer" aria-hidden="true">
+                      <span class="pp-btn-more">More options</span>
+                      <span class="pp-btn-save">Save</span>
+                    </div>
+                  </div>
+                </div>
+
+                <!-- Persistent live toast region placed below the popover on every viewport -->
+                <div class="pcal-toast is-idle" id="demo-toast" role="status" aria-live="polite" aria-atomic="true">
+                  <span class="pcal-toast-badge" id="demo-toast-badge" aria-hidden="true">·</span>
+                  <div>
+                    <strong class="pcal-toast-title" id="demo-toast-title">Empty Proton Calendar event</strong>
+                    <span class="pcal-toast-sub" id="demo-toast-sub">Pick “Tixeo meeting” above to see TixCal fill the event.</span>
+                  </div>
+                </div>
+              </div>
+            </div>
+
+            <figcaption class="pcal-caption">
+              Interactive preview of Proton Calendar’s event form. Choosing “Tixeo meeting” adds the join link to Location and writes the Tixeo block (link, PIN code, meeting ID) into the description before Proton encrypts and sends invitations.
+            </figcaption>
+          </figure>
+        </div>
+
+        <!-- Concrete Before / After line -->
+        <div class="before-after" aria-label="Before and with TixCal comparison">
+          <div class="ba-col">
+            <span class="ba-label">Without TixCal</span>
+            <p>Open Tixeo, create the meeting, copy the link and PIN back into Proton Calendar, then reopen Tixeo every time the event moves or gets canceled.</p>
+          </div>
+          <div class="ba-col after">
+            <span class="ba-label">With TixCal</span>
+            <p>Pick <strong>Tixeo meeting</strong> once inside Proton Calendar. Link, PIN code, and ID fill in immediately, and every edit or cancellation stays in sync.</p>
+          </div>
         </div>
       </div>
     </section>
 
-    <!-- How It Works: 3 Simple Steps -->
-    <section class="section section-alt" id="how-it-works">
+    <!-- Section 2: Sync behavior, honest limits, verbatim warning toast & 5-min Join -->
+    <section class="section" id="sync">
       <div class="container">
         <div class="section-head">
           <div>
-            <span class="eyebrow">How it works</span>
-            <h2>Three steps. Ready in under a minute.</h2>
-          </div>
-          <p>No account creation and no API keys to configure — TixCal works with the Tixeo session already open in your browser.</p>
-        </div>
-
-        <div class="steps-grid">
-          <div class="step-card">
-            <span class="step-kicker">STEP 01</span>
-            <h3>Sign in to Tixeo</h3>
-            <p>Log in to <code>cloud.tixeo.com</code> or your organization’s Tixeo 18.2+ web client in the same browser.</p>
-          </div>
-
-          <div class="step-card">
-            <span class="step-kicker">STEP 02</span>
-            <h3>Install TixCal</h3>
-            <p>Add the extension to Chrome or Firefox. Official store pages are coming soon — or build locally from GitHub today.</p>
-          </div>
-
-          <div class="step-card">
-            <span class="step-kicker">STEP 03</span>
-            <h3>Pick “Tixeo meeting”</h3>
-            <p>Open Proton Calendar, create or edit an event, select <strong>Tixeo meeting</strong> under Video conferencing, and save as usual.</p>
+            <h2>Every edit stays in sync, and every limit is stated plainly.</h2>
+            <p class="section-lead">
+              Change the title, time, duration, time zone, or attendees, drag or resize the event in Proton Calendar’s web grid, or delete it. TixCal updates or deletes the Tixeo meeting for you. When Tixeo cannot mirror a change, TixCal tells you why and what to do next.
+            </p>
           </div>
         </div>
 
-        <div class="install-box">
-          <div class="browser-tabs" role="tablist" aria-label="Local installation browser">
-            <button class="browser-tab active" type="button" role="tab" aria-selected="true" data-browser="chrome">Chrome / Chromium</button>
-            <button class="browser-tab" type="button" role="tab" aria-selected="false" data-browser="firefox">Firefox</button>
+        <div class="sync-list">
+          <div class="sync-item">
+            <strong>Edits &amp; drag-and-drop</strong>
+            <span class="sync-item-desc">Title, time, duration, time zone, attendees, plus dragging or resizing an event directly in Proton Calendar’s web grid.</span>
+            <span class="status-pill ok">Synced</span>
           </div>
-          <div class="install-cmd" id="browser-cmd">npm install &amp;&amp; npm run build  →  Load dist/chrome-mv3 in chrome://extensions</div>
-          <a class="btn btn-secondary btn-sm" href="https://github.com/jpgatts/tixcal#getting-started" target="_blank" rel="noopener">Full guide on GitHub</a>
+          <div class="sync-item">
+            <strong>Recurring series</strong>
+            <span class="sync-item-desc">Follows Proton’s choice (<em>this event</em>, <em>this and following</em>, or <em>all events</em>) whenever Tixeo supports the repeat rule.</span>
+            <span class="status-pill ok">Synced</span>
+          </div>
+          <div class="sync-item">
+            <strong>Unsupported repeat rules</strong>
+            <span class="sync-item-desc">Rules Tixeo cannot represent (such as the fifth weekday of the month, multi-year intervals, or imported rules) create one meeting for that date and warn you clearly.</span>
+            <span class="status-pill warn">Single meeting + warning</span>
+          </div>
+          <div class="sync-item">
+            <strong>Series edited separately</strong>
+            <span class="sync-item-desc">If individual dates in a series were modified one by one, updating the whole series is skipped so those edits are not erased.</span>
+            <span class="status-pill warn">Kept safe + notice</span>
+          </div>
+          <div class="sync-item">
+            <strong>Already started or past</strong>
+            <span class="sync-item-desc">Tixeo does not allow changing or deleting a meeting once it has started. Your Proton event still saves, and TixCal explains what happened.</span>
+            <span class="status-pill warn">Proton only + notice</span>
+          </div>
+        </div>
+
+        <div class="sync-proof-grid">
+          <div class="proof-box">
+            <span class="proof-box-label">Example of a real TixCal warning inside Proton Calendar</span>
+            <div class="pcal-toast is-warning">
+              <span class="pcal-toast-badge" aria-hidden="true">!</span>
+              <div>
+                <strong class="pcal-toast-title">Tixeo meeting created for Dec 17 only</strong>
+                <span class="pcal-toast-sub">Tixeo cannot reproduce this repetition (fifth weekday of the month): following dates will not have a Tixeo meeting. Save the event to send the invitations.</span>
+              </div>
+            </div>
+          </div>
+
+          <div class="proof-box">
+            <span class="proof-box-label">Five minutes before start, on the event card and calendar grid</span>
+            <div class="join-row">
+              <div>
+                <span class="join-row-title">Weekly product sync</span>
+                <span class="join-row-meta">Starts in 5 min · PIN <span class="mono">739412</span></span>
+              </div>
+              <span class="join-visual-pill" aria-hidden="true">Join</span>
+            </div>
+          </div>
         </div>
       </div>
     </section>
 
-    <!-- Sovereign Navy Privacy Vault + Roadmap Band -->
-    <section class="navy-band" id="privacy">
+    <!-- Section 3: Multi-account & self-hosted Tixeo 18.2+ -->
+    <section class="section tinted" id="servers">
+      <div class="container">
+        <div class="servers-grid">
+          <div>
+            <h2>Cloud and self-hosted Tixeo 18.2+ in one popup.</h2>
+            <p class="section-lead">
+              Sign in once to your Tixeo web client in the same browser. TixCal detects your active account, works with several Tixeo servers side by side, and remembers your default meeting options per organizer profile.
+            </p>
+          </div>
+
+          <div class="mat">
+            <figure class="mat-frame">
+              <img
+                src="./assets/preview-popup.png"
+                alt="TixCal browser toolbar popup showing connected status between Proton Calendar and cloud.tixeo.com along with meeting access options"
+              />
+            </figure>
+
+            <div class="callouts">
+              <div class="callout">
+                <h3>Connection status at a glance</h3>
+                <p>See whether Proton Calendar and your Tixeo server are connected without opening another tab, and check recent sync activity.</p>
+              </div>
+              <div class="callout">
+                <h3>Default meeting access options</h3>
+                <p>Choose PIN code, web access, phone, and SIP defaults per organizer profile while respecting policies set by your Tixeo administrator.</p>
+              </div>
+              <div class="callout">
+                <h3>Self-hosted servers on demand</h3>
+                <p>Add your organization’s Tixeo 18.2+ server alongside <span class="mono">cloud.tixeo.com</span>. Browser host access is requested only when you add a server and revoked when you remove it.</p>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Section 4: Privacy & IT Review -->
+    <section class="section" id="privacy">
       <div class="container">
         <div class="section-head">
           <div>
-            <span class="eyebrow">Privacy by design</span>
-            <h2>Zero tracking. Zero servers.</h2>
+            <h2>Zero tracking. No TixCal server.</h2>
+            <p class="section-lead">
+              Trust comes from the architecture, not marketing claims. TixCal runs entirely inside your browser and leaves Proton’s end-to-end encryption and invitations untouched.
+            </p>
           </div>
-          <a class="policy-link" href="./privacy.html">
-            Read the full Privacy Policy
-            <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-              <path d="M5 12h14" /><path d="m12 5 7 7-7 7" />
-            </svg>
-          </a>
+          <a class="btn btn-ink btn-sm" href="./privacy.html">Read full Privacy Policy</a>
         </div>
 
-        <div class="privacy-grid">
-          <div class="matrix-card">
+        <div class="privacy-top">
+          <div class="flow-card">
+            <div class="flow-diagram" role="img" aria-label="Direct data flow from your browser to your Tixeo server, with no intermediary server">
+              <span class="flow-node">Your browser</span>
+              <span class="flow-arrow" aria-hidden="true">
+                <span class="flow-line"></span>
+                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round">
+                  <path d="M5 12h14M13 5l7 7-7 7" />
+                </svg>
+              </span>
+              <span class="flow-node">Your Tixeo server</span>
+            </div>
+            <p class="flow-copy">
+              <strong>TixCal has no server.</strong> Event fields read from Proton Calendar travel directly over HTTPS from your browser to the Tixeo server you configured. Proton Calendar continues to encrypt the event and send invitations as usual.
+            </p>
+          </div>
+
+          <div class="spec-card">
+            <h3 class="spec-heading">Technical summary for IT review</h3>
+            <dl class="spec-list">
+              <div class="spec-row"><dt>Calendar</dt><dd>Proton Calendar (<span class="mono">calendar.proton.me</span>)</dd></div>
+              <div class="spec-row"><dt>Tixeo servers</dt><dd><span class="mono">cloud.tixeo.com</span> &amp; self-hosted <span class="mono">18.2+</span></dd></div>
+              <div class="spec-row"><dt>Passwords</dt><dd>Never asked or stored (reuses Tixeo web sign-in)</dd></div>
+              <div class="spec-row"><dt>Intermediary server</dt><dd>None (TixCal has no server)</dd></div>
+              <div class="spec-row"><dt>Analytics &amp; trackers</dt><dd>None</dd></div>
+              <div class="spec-row"><dt>License</dt><dd>MIT open source</dd></div>
+            </dl>
+          </div>
+        </div>
+
+        <div class="audit-table">
+          <div class="audit-col">
             <h3>What TixCal uses</h3>
             <ul>
-              <li><span class="marker-amber" aria-hidden="true">→</span><span>Only the event you open or edit (title, date, duration, time zone, recurrence, attendees).</span></li>
-              <li><span class="marker-amber" aria-hidden="true">→</span><span>Your active Tixeo web session to communicate directly with your configured Tixeo server over HTTPS.</span></li>
-              <li><span class="marker-amber" aria-hidden="true">→</span><span>Local browser storage for your server list and preferred meeting access options.</span></li>
+              <li><span class="audit-mark" aria-hidden="true">→</span><span>Only the event you open, edit, or drag (title, date, duration, time zone, repeat rule, attendees).</span></li>
+              <li><span class="audit-mark" aria-hidden="true">→</span><span>Your existing Tixeo web sign-in in the same browser to communicate directly with your Tixeo server over HTTPS.</span></li>
+              <li><span class="audit-mark" aria-hidden="true">→</span><span>Local browser storage on your device for your server list and meeting access defaults.</span></li>
             </ul>
           </div>
-
-          <div class="matrix-card never">
+          <div class="audit-col never">
             <h3>What TixCal never does</h3>
             <ul>
-              <li><span class="marker-green" aria-hidden="true">✓</span><span>Never asks for or stores your Tixeo or Proton password.</span></li>
-              <li><span class="marker-green" aria-hidden="true">✓</span><span>Never sends data to TixCal servers, analytics, or third-party trackers.</span></li>
-              <li><span class="marker-green" aria-hidden="true">✓</span><span>Never interferes with Proton Calendar’s end-to-end encryption or invitations.</span></li>
+              <li><span class="audit-mark" aria-hidden="true">✓</span><span>Never asks for or stores your Tixeo or Proton password.</span></li>
+              <li><span class="audit-mark" aria-hidden="true">✓</span><span>TixCal has no server of its own, and sends nothing to analytics or third-party trackers.</span></li>
+              <li><span class="audit-mark" aria-hidden="true">✓</span><span>Never alters Proton Calendar’s end-to-end encryption or invitation e-mails.</span></li>
             </ul>
           </div>
         </div>
+      </div>
+    </section>
 
-        <div class="roadmap-strip" id="roadmap">
-          <div class="roadmap-heading">
-            <span class="eyebrow" style="color: var(--accent-hi); margin-bottom: 4px;">Roadmap</span>
-            <strong>Proton Calendar today. Open to more web calendars.</strong>
-          </div>
-
-          <div class="calendar-chips">
-            <span class="cal-chip live">● Proton Calendar · Now</span>
-            <span class="cal-chip next">Chrome &amp; Firefox Stores · Next</span>
-            <span class="cal-chip">Google Calendar</span>
-            <span class="cal-chip">Infomaniak kSuite</span>
-            <span class="cal-chip">Nextcloud</span>
+    <!-- Section 5: Calendar Roadmap (Promoted above closing band; Google Calendar only) -->
+    <section class="section tinted" id="roadmap">
+      <div class="container">
+        <div class="section-head">
+          <div>
+            <h2>Proton Calendar today. Google Calendar planned next.</h2>
+            <p class="section-lead">
+              TixCal is built around a calendar adapter layer so the same local, zero-server workflow can extend beyond Proton Calendar.
+            </p>
           </div>
         </div>
+
+        <div class="roadmap-grid">
+          <div class="roadmap-card">
+            <div class="roadmap-card-head">
+              <h3>Proton Calendar</h3>
+              <span class="status-pill ok">Available now</span>
+            </div>
+            <p>Full scheduling, edit and drag-and-drop sync, recurring series handling, and five-minute Join buttons on <span class="mono">calendar.proton.me</span> (Chrome and Firefox on desktop).</p>
+          </div>
+
+          <div class="roadmap-card">
+            <div class="roadmap-card-head">
+              <h3>Google Calendar</h3>
+              <span class="status-pill neutral">Planned, not built yet</span>
+            </div>
+            <p>Next web calendar planned on the same direct browser-to-Tixeo architecture. No release date yet.</p>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Closing Band: Before/After wrap-up + 3 steps + Install -->
+    <section class="section section-last" id="install">
+      <div class="container">
+        <div class="section-head">
+          <div>
+            <h2>Stop switching tabs to schedule a Tixeo call.</h2>
+            <p class="section-lead">
+              Three steps, once. Then you create, update, and join Tixeo meetings without leaving Proton Calendar.
+            </p>
+          </div>
+        </div>
+
+        <div class="steps-ruled">
+          <div class="step-col">
+            <span class="step-num" aria-hidden="true">1</span>
+            <h3>Sign in to the Tixeo web client</h3>
+            <p>Open <span class="mono">cloud.tixeo.com</span> or your self-hosted Tixeo 18.2+ web client in Chrome or Firefox on desktop.</p>
+          </div>
+          <div class="step-col">
+            <span class="step-num" aria-hidden="true">2</span>
+            <h3>Install TixCal</h3>
+            <p>Add the extension from the Chrome Web Store. No account creation and no API keys required.</p>
+          </div>
+          <div class="step-col">
+            <span class="step-num" aria-hidden="true">3</span>
+            <h3>Pick “Tixeo meeting”</h3>
+            <p>Open any event in Proton Calendar, choose <strong>Tixeo meeting</strong> under Video conferencing, and save as usual.</p>
+          </div>
+        </div>
+
+        <div class="install-bar">
+          <div>
+            <span class="install-bar-title">Install TixCal</span>
+            <span class="install-bar-sub">Chrome and Firefox on desktop · Free and open source (MIT)</span>
+          </div>
+          <div class="install-actions">
+            <a
+              class="btn btn-primary"
+              href="https://chromewebstore.google.com/detail/tixcal-%E2%80%94-tixeo-for-proton/gfcokbjllppgdfjcecpjldpbibmgjcfk"
+              target="_blank"
+              rel="noopener"
+            >
+              <svg width="18" height="18" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+                <circle cx="12" cy="12" r="9.5" stroke="currentColor" stroke-width="1.9" />
+                <circle cx="12" cy="12" r="3.6" fill="currentColor" />
+                <path d="M12 8.4h8.8M8.88 13.8 4.5 6.2M15.12 13.8l-4.38 7.6" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" />
+              </svg>
+              Add to Chrome
+            </a>
+
+            <span class="btn btn-pending" aria-disabled="true">
+              <svg width="18" height="18" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+                <circle cx="12" cy="12" r="9.2" fill="#3b82f6" fill-opacity="0.2" stroke="#2563eb" stroke-width="1.5" />
+                <path d="M18.6 8.1c-.6-1.4-1.8-2.5-3.2-3 .8.8 1.2 1.8 1.1 2.9-1.2-.8-2.6-.9-3.9-.4.8.5 1.4 1.2 1.6 2-.8-.2-1.8.1-2.4.7-.9.9-.8 2.4.2 3.3.9.8 2.4.8 3.4.2-.5 1.4-1.8 2.4-3.4 2.4-2.2 0-3.9-1.7-3.9-3.9 0-1.5.8-2.8 2-3.4-.3-1.3-.1-2.6.7-3.7-1.4.4-2.6 1.3-3.5 2.5-.5-1-.6-2-.3-3C4.6 6.2 3 9 3 12.1c0 5 4 9 9 9 5.1 0 9-4 9-9.1 0-1.4-.2-2.7-.4-3.9Z" fill="#e86f15" />
+              </svg>
+              <span>Firefox</span>
+              <span class="btn-pending-tag">Pending Mozilla review</span>
+            </span>
+          </div>
+        </div>
+
+        <details class="source-drawer">
+          <summary>Prefer building locally from source (Chrome or Firefox)?</summary>
+          <div class="mono-box">
+            Chrome: npm install &amp;&amp; npm run build → load dist/chrome-mv3 in chrome://extensions<br />
+            Firefox: npm install &amp;&amp; npm run build:firefox → load dist/firefox-mv2/manifest.json in about:debugging
+          </div>
+          <a class="source-guide-link" href="https://github.com/jpgatts/tixcal#getting-started" target="_blank" rel="noopener">
+            Read full build instructions on GitHub
+          </a>
+        </details>
       </div>
     </section>
   </main>
 
-  <!-- Sober Footer -->
   <footer class="site-footer">
     <div class="container">
       <div class="footer-top">
@@ -304,6 +576,13 @@
         </a>
 
         <div class="footer-links">
+          <a
+            href="https://chromewebstore.google.com/detail/tixcal-%E2%80%94-tixeo-for-proton/gfcokbjllppgdfjcecpjldpbibmgjcfk"
+            target="_blank"
+            rel="noopener"
+          >
+            Chrome Web Store
+          </a>
           <a href="https://github.com/jpgatts/tixcal" target="_blank" rel="noopener">GitHub (jpgatts/tixcal)</a>
           <a href="./privacy.html">Privacy Policy</a>
           <a href="https://github.com/jpgatts/tixcal/blob/main/LICENSE" target="_blank" rel="noopener">MIT License</a>

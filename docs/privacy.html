@@ -3,12 +3,12 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Privacy Policy — TixCal</title>
+  <title>Privacy Policy: TixCal</title>
   <meta
     name="description"
-    content="Privacy Policy for the TixCal browser extension: zero data collected, zero servers, zero trackers."
+    content="Privacy Policy for the TixCal browser extension: zero data collected, no TixCal server, zero trackers."
   />
-  <meta name="theme-color" content="#12192a" />
+  <meta name="theme-color" content="#141c2d" />
   <link rel="canonical" href="https://jpgatts.github.io/tixcal/privacy.html" />
   <link rel="icon" type="image/svg+xml" href="./assets/logo-tixeo-calendar.svg" />
   <link rel="stylesheet" href="./styles.css" />
@@ -17,49 +17,55 @@
 <body>
   <a class="skip-link" href="#main-content">Skip to main content</a>
 
-  <!-- Compact Sovereign Navy Header Band -->
-  <div class="hero-band compact">
+  <div class="topbar-wrap">
     <div class="container">
       <header class="topbar">
         <a class="brand" href="./">
-          <img src="./assets/logo-tixeo-calendar.svg" width="30" height="30" alt="" aria-hidden="true" />
+          <img src="./assets/logo-tixeo-calendar.svg" width="28" height="28" alt="" aria-hidden="true" />
           <span>TixCal</span>
         </a>
 
         <nav class="nav" aria-label="Primary navigation">
-          <a href="./#features">Features</a>
-          <a href="./#how-it-works">How it works</a>
-          <a href="./privacy.html" aria-current="page" style="color: #ffffff;">Privacy Policy</a>
+          <a href="./#sync">Sync &amp; limits</a>
+          <a href="./#servers">Multi-server</a>
+          <a href="./#privacy">Privacy &amp; IT</a>
+          <a href="./privacy.html" aria-current="page">Privacy Policy</a>
         </nav>
 
-        <div class="topbar-actions">
+        <div class="topbar-right">
           <button
-            class="theme-toggle"
-            type="button"
+            class="theme-btn"
             id="theme-toggle"
-            aria-label="Switch light or dark theme"
-            title="Switch light or dark theme"
+            type="button"
+            aria-pressed="false"
+            aria-label="Switch to dark theme"
+            title="Switch to dark theme"
           >
-            <svg class="icon-sun" width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <svg class="icon-sun" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
               <circle cx="12" cy="12" r="4" />
-              <path d="M12 2v2" /><path d="M12 20v2" />
-              <path d="m4.93 4.93 1.41 1.41" /><path d="m17.66 17.66 1.41 1.41" />
-              <path d="M2 12h2" /><path d="M20 12h2" />
-              <path d="m6.34 17.66-1.41 1.41" /><path d="m19.07 4.93-1.41 1.41" />
+              <path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M6.34 17.66l-1.41 1.41M19.07 4.93l-1.41 1.41" />
             </svg>
-            <svg class="icon-moon" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <svg class="icon-moon" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
               <path d="M12 3a6 6 0 0 0 9 9 9 9 0 1 1-9-9Z" />
             </svg>
+            <span class="theme-btn-label">Dark</span>
           </button>
-          <a class="btn btn-ghost btn-sm" href="https://github.com/jpgatts/tixcal" target="_blank" rel="noopener">GitHub</a>
+          <a class="btn btn-ink btn-sm" href="https://github.com/jpgatts/tixcal" target="_blank" rel="noopener">
+            <svg width="15" height="15" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+              <path d="M12 .5C5.65.5.5 5.65.5 12c0 5.08 3.29 9.39 7.86 10.91.58.11.79-.25.79-.56 0-.28-.01-1.02-.02-2-3.2.69-3.88-1.54-3.88-1.54-.52-1.33-1.28-1.69-1.28-1.69-1.05-.71.08-.7.08-.7 1.16.08 1.77 1.19 1.77 1.19 1.03 1.77 2.7 1.26 3.36.96.1-.75.4-1.26.73-1.55-2.55-.29-5.24-1.28-5.24-5.69 0-1.26.45-2.29 1.19-3.09-.12-.29-.52-1.46.11-3.05 0 0 .97-.31 3.18 1.18a11.05 11.05 0 0 1 5.79 0c2.21-1.49 3.18-1.18 3.18-1.18.63 1.59.23 2.76.11 3.05.74.8 1.19 1.83 1.19 3.09 0 4.42-2.69 5.4-5.25 5.68.41.36.78 1.06.78 2.14 0 1.54-.01 2.79-.01 3.17 0 .31.21.68.8.56A11.51 11.51 0 0 0 23.5 12C23.5 5.65 18.35.5 12 .5Z" />
+            </svg>
+            GitHub
+          </a>
         </div>
       </header>
+    </div>
+  </div>
 
-      <div class="privacy-hero-inner">
-        <a class="back-link" href="./">← Back to TixCal</a>
-        <h1>Privacy Policy</h1>
-        <p class="privacy-updated">Last updated: December 2026</p>
-      </div>
+  <div class="page-header">
+    <div class="container">
+      <a class="back-link" href="./">← Back to TixCal</a>
+      <h1>Privacy Policy</h1>
+      <p class="privacy-updated">Last updated: December 2026</p>
     </div>
   </div>
 
@@ -67,7 +73,7 @@
     <div class="container">
       <article class="prose">
         <div class="summary-callout">
-          <span class="eyebrow">In Short</span>
+          <span class="summary-callout-title">In short</span>
           <p>
             TixCal <strong>collects no data</strong>. It has no servers of its own, no analytics, and no trackers. Information read from your calendar is sent exclusively to <strong>the Tixeo server you configured</strong>, solely to create, update, or delete the meetings you request.
           </p>
@@ -147,7 +153,6 @@
     </div>
   </main>
 
-  <!-- Sober Footer -->
   <footer class="site-footer">
     <div class="container">
       <div class="footer-top">
@@ -158,6 +163,13 @@
 
         <div class="footer-links">
           <a href="./">Home</a>
+          <a
+            href="https://chromewebstore.google.com/detail/tixcal-%E2%80%94-tixeo-for-proton/gfcokbjllppgdfjcecpjldpbibmgjcfk"
+            target="_blank"
+            rel="noopener"
+          >
+            Chrome Web Store
+          </a>
           <a href="https://github.com/jpgatts/tixcal" target="_blank" rel="noopener">GitHub (jpgatts/tixcal)</a>
           <a href="https://github.com/jpgatts/tixcal/blob/main/LICENSE" target="_blank" rel="noopener">MIT License</a>
         </div>

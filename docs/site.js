@@ -1,18 +1,21 @@
 /*
- * Minimal vanilla JavaScript for TixCal's static showcase site.
+ * Minimal vanilla JavaScript for TixCal's static showcase site and Privacy Policy.
  * Handles:
- *   1. Light / dark theme toggle (follows OS preference by default, persists in sessionStorage only).
- *   2. Interactive capability inspector on the landing page.
- *   3. Chrome / Firefox quick-install command switcher.
+ *   1. Light / dark theme toggle (follows prefers-color-scheme by default, persists in localStorage).
+ *   2. Interactive Proton Calendar event form preview (empty start -> auto-fill -> Replay + provider comparison).
  * All core content remains readable and functional if JavaScript is disabled.
  */
 
 (() => {
   const root = document.documentElement;
   const THEME_KEY = 'tixcal-site-theme';
+  const darkQuery = window.matchMedia ? window.matchMedia('(prefers-color-scheme: dark)') : null;
+  const reducedMotionQuery = window.matchMedia
+    ? window.matchMedia('(prefers-reduced-motion: reduce)')
+    : null;
 
   function systemPrefersDark() {
-    return window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches;
+    return Boolean(darkQuery && darkQuery.matches);
   }
 
   function currentTheme() {
@@ -24,14 +27,17 @@
   function syncThemeButton(btn) {
     if (!btn) return;
     const isDark = currentTheme() === 'dark';
+    const nextAction = isDark ? 'Switch to light theme' : 'Switch to dark theme';
     btn.setAttribute('aria-pressed', String(isDark));
-    btn.setAttribute('aria-label', isDark ? 'Switch to light theme' : 'Switch to dark theme');
-    btn.title = isDark ? 'Switch to light theme' : 'Switch to dark theme';
+    btn.setAttribute('aria-label', nextAction);
+    btn.title = nextAction;
+    const label = btn.querySelector('.theme-btn-label');
+    if (label) label.textContent = isDark ? 'Light' : 'Dark';
   }
 
-  // Restore session choice (shared between index.html and privacy.html, no cookies).
+  // Restore persisted theme choice (shared between index.html and privacy.html, no cookies).
   try {
-    const saved = sessionStorage.getItem(THEME_KEY);
+    const saved = localStorage.getItem(THEME_KEY);
     if (saved === 'dark' || saved === 'light') {
       root.setAttribute('data-theme', saved);
     }
@@ -47,7 +53,7 @@
       const next = currentTheme() === 'dark' ? 'light' : 'dark';
       root.setAttribute('data-theme', next);
       try {
-        sessionStorage.setItem(THEME_KEY, next);
+        localStorage.setItem(THEME_KEY, next);
       } catch {
         // Ignore storage errors.
       }
@@ -55,118 +61,137 @@
     });
   }
 
-  // Interactive 5-benefit capability inspector (landing page only).
-  const CAPABILITIES = {
-    schedule: {
-      badge: '01 · Scheduling',
-      title: 'Native inside your event editor',
-      desc: 'Pick “Tixeo meeting” once and TixCal creates the room immediately, inserting the join link, PIN code, and meeting ID before Proton encrypts and sends invitations.',
-      rows: [
-        ['Video conferencing', 'Tixeo meeting ✓', 'highlight'],
-        ['PIN code', '482913', ''],
-        ['Invitations', 'Sent by Proton Calendar', 'ok'],
-      ],
-    },
-    sync: {
-      badge: '02 · Automatic sync',
-      title: 'Edits & recurrences stay aligned',
-      desc: 'Move an event to another hour, update attendees, or cancel one occurrence of a weekly series — TixCal mirrors the exact scope on your Tixeo server.',
-      rows: [
-        ['Single occurrence', 'Updated on Tixeo', 'ok'],
-        ['This & following', 'Series split synced', 'highlight'],
-        ['Event deleted', 'Tixeo meeting cancelled', ''],
-      ],
-    },
-    join: {
-      badge: '03 · One-click join',
-      title: 'Right where you look before a call',
-      desc: 'Five minutes before start time, a crisp Join button appears directly on your event card and calendar grid cell so you never dig through descriptions.',
-      rows: [
-        ['Weekly product sync', 'Starts in 5 min', 'highlight'],
-        ['Calendar grid & card', 'Join button active', 'ok'],
-        ['Action', 'Opens Tixeo directly', ''],
-      ],
-    },
-    session: {
-      badge: '04 · Local architecture',
-      title: 'No credentials, no intermediary server',
-      desc: 'TixCal uses your browser’s existing Tixeo web session directly over HTTPS. There is no TixCal backend, no cloud relay, and no password form.',
-      rows: [
-        ['Route', 'Browser → Your Tixeo server', 'ok'],
-        ['Passwords stored', 'None', ''],
-        ['Analytics / trackers', 'Zero', 'ok'],
-      ],
-    },
-    enterprise: {
-      badge: '05 · Multi-server & 18.2+',
-      title: 'Cloud and self-hosted ready',
-      desc: 'Connect cloud.tixeo.com alongside your organization’s self-hosted Tixeo 18.2+ server, with per-profile defaults for PIN, web, phone (PSTN), and SIP access.',
-      rows: [
-        ['Default server', 'cloud.tixeo.com · 18.2+', 'ok'],
-        ['Enterprise server', 'meet.organization.example', 'highlight'],
-        ['Access defaults', 'PIN · Web · Phone · SIP', ''],
-      ],
-    },
-  };
-
-  const featButtons = document.querySelectorAll('.feature-row[data-feat]');
-  const insBadge = document.getElementById('ins-badge');
-  const insTitle = document.getElementById('ins-title');
-  const insDesc = document.getElementById('ins-desc');
-  const insMock = document.getElementById('ins-mock');
-
-  if (featButtons.length > 0 && insBadge && insTitle && insDesc && insMock) {
-    featButtons.forEach((btn) => {
-      btn.addEventListener('click', () => {
-        const key = btn.getAttribute('data-feat');
-        const item = key ? CAPABILITIES[key] : null;
-        if (!item) return;
-
-        featButtons.forEach((b) => {
-          const active = b === btn;
-          b.classList.toggle('active', active);
-          b.setAttribute('aria-selected', String(active));
-        });
-
-        insBadge.textContent = item.badge;
-        insTitle.textContent = item.title;
-        insDesc.textContent = item.desc;
-
-        insMock.replaceChildren();
-        for (const [label, value, cls] of item.rows) {
-          const row = document.createElement('div');
-          row.className = cls ? `mock-pill ${cls}` : 'mock-pill';
-          const left = document.createElement('span');
-          left.textContent = label;
-          const right = document.createElement('strong');
-          right.textContent = value;
-          row.append(left, right);
-          insMock.append(row);
-        }
-      });
+  if (darkQuery && typeof darkQuery.addEventListener === 'function') {
+    darkQuery.addEventListener('change', () => {
+      if (!root.hasAttribute('data-theme')) {
+        syncThemeButton(themeBtn);
+      }
     });
   }
 
-  // Chrome / Firefox quick-install switcher.
-  const browserTabs = document.querySelectorAll('.browser-tab[data-browser]');
-  const browserCmd = document.getElementById('browser-cmd');
-  const COMMANDS = {
-    chrome: 'npm install && npm run build  →  Load dist/chrome-mv3 in chrome://extensions',
-    firefox: 'npm install && npm run build:firefox  →  Load dist/firefox-mv2/manifest.json in about:debugging',
-  };
+  // Interactive Proton Calendar event form preview (landing page only).
+  const demoLoc = document.getElementById('demo-loc');
+  const demoDesc = document.getElementById('demo-desc');
+  const demoConfLink = document.getElementById('demo-conf-link');
+  const demoToast = document.getElementById('demo-toast');
+  const demoToastBadge = document.getElementById('demo-toast-badge');
+  const demoToastTitle = document.getElementById('demo-toast-title');
+  const demoToastSub = document.getElementById('demo-toast-sub');
+  const demoReplay = document.getElementById('demo-replay');
+  const provButtons = Array.from(document.querySelectorAll('.pcal-opt[data-prov]'));
 
-  if (browserTabs.length > 0 && browserCmd) {
-    browserTabs.forEach((tab) => {
-      tab.addEventListener('click', () => {
-        const key = tab.getAttribute('data-browser');
-        if (!key || !COMMANDS[key]) return;
-        browserTabs.forEach((t) => {
-          const active = t === tab;
-          t.classList.toggle('active', active);
-          t.setAttribute('aria-selected', String(active));
-        });
-        browserCmd.textContent = COMMANDS[key];
-      });
+  if (
+    !demoLoc ||
+    !demoDesc ||
+    !demoConfLink ||
+    !demoToast ||
+    !demoToastBadge ||
+    !demoToastTitle ||
+    !demoToastSub ||
+    provButtons.length === 0
+  ) {
+    return;
+  }
+
+  const TIXEO_URL = 'https://cloud.tixeo.com/meet/meeting/join?umi=a4f9c28e91b34d70…';
+  // Exact verbatim EN Tixeo block format from src/proton/meeting-text.ts.
+  const TIXEO_BLOCK =
+    '———— Tixeo meeting ————\n' +
+    'Join the meeting : https://cloud.tixeo.com/meet/meeting/join?umi=a4f9c28e…\n' +
+    'PIN code : 482913\n' +
+    'Meeting ID : 916204771\n' +
+    '————————————————';
+
+  let replayTimer = 0;
+
+  function setPressed(activeProvider) {
+    for (const btn of provButtons) {
+      const pressed = btn.getAttribute('data-prov') === activeProvider;
+      btn.setAttribute('aria-pressed', String(pressed));
+    }
+  }
+
+  function renderEmpty() {
+    setPressed(null);
+    demoLoc.classList.add('neutral');
+    demoDesc.classList.add('neutral');
+    demoLoc.textContent = 'Add location';
+    demoDesc.textContent = 'Add description';
+    demoConfLink.textContent = 'Add video conferencing';
+    demoToast.classList.add('is-idle');
+    demoToast.classList.remove('is-warning');
+    demoToastBadge.textContent = '·';
+    demoToastTitle.textContent = 'Empty Proton Calendar event';
+    demoToastSub.textContent = 'Pick “Tixeo meeting” above to see TixCal fill the event.';
+  }
+
+  function renderTixeo() {
+    setPressed('tixeo');
+    demoLoc.classList.remove('neutral');
+    demoDesc.classList.remove('neutral');
+    demoLoc.textContent = TIXEO_URL;
+    demoDesc.textContent = TIXEO_BLOCK;
+    demoConfLink.textContent = 'Tixeo meeting added';
+    demoToast.classList.remove('is-idle', 'is-warning');
+    demoToastBadge.textContent = '✓';
+    // Exact verbatim EN strings from src/shared/i18n/proton.ts (protonEn.page.addedRecurring).
+    demoToastTitle.textContent = 'Tixeo series created';
+    demoToastSub.textContent = 'Its link is added to the event. Save the event to send the invitations.';
+  }
+
+  function renderNativeProvider(provider) {
+    const label = provider === 'proton' ? 'Proton Meet' : 'Zoom';
+    setPressed(provider);
+    demoLoc.classList.add('neutral');
+    demoDesc.classList.add('neutral');
+    demoLoc.textContent = 'Add location';
+    demoDesc.textContent = 'Add description';
+    demoConfLink.textContent = `Add ${label} video conferencing`;
+    demoToast.classList.add('is-idle');
+    demoToast.classList.remove('is-warning');
+    demoToastBadge.textContent = '·';
+    demoToastTitle.textContent = `${label} selected`;
+    demoToastSub.textContent = 'Proton Calendar handles this provider natively. Pick “Tixeo meeting” to see TixCal.';
+  }
+
+  function scheduleFill(delayMs) {
+    if (replayTimer) {
+      window.clearTimeout(replayTimer);
+      replayTimer = 0;
+    }
+    if (reducedMotionQuery && reducedMotionQuery.matches) {
+      renderTixeo();
+      return;
+    }
+    replayTimer = window.setTimeout(() => {
+      replayTimer = 0;
+      renderTixeo();
+    }, delayMs);
+  }
+
+  for (const btn of provButtons) {
+    btn.addEventListener('click', () => {
+      if (replayTimer) {
+        window.clearTimeout(replayTimer);
+        replayTimer = 0;
+      }
+      const prov = btn.getAttribute('data-prov');
+      if (prov === 'tixeo') {
+        renderTixeo();
+      } else if (prov === 'proton' || prov === 'zoom') {
+        renderNativeProvider(prov);
+      }
     });
   }
+
+  if (demoReplay) {
+    demoReplay.addEventListener('click', () => {
+      renderEmpty();
+      scheduleFill(550);
+    });
+  }
+
+  // Start on an empty event, then animate the one-click fill.
+  renderEmpty();
+  scheduleFill(700);
 })();
