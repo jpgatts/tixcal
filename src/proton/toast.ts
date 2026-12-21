@@ -29,7 +29,28 @@ const HOST_ID = 'tixcal-toast-host';
 const FONT_FAMILY = 'TixCal Plus Jakarta Sans';
 
 const STYLE = `
-  :host { all: initial; }
+  :host {
+    all: initial;
+    --tixcal-toast-bg: linear-gradient(180deg, #242f47 0%, #1a2235 100%);
+    --tixcal-toast-fg: #ffffff;
+    --tixcal-toast-muted: #bac6de;
+    --tixcal-toast-border: rgba(255, 255, 255, 0.13);
+    --tixcal-toast-shadow: 0 2px 6px rgba(10, 15, 28, 0.28), 0 14px 36px rgba(10, 15, 28, 0.42);
+    --tixcal-accent: #ee861f;
+    --tixcal-accent-hover: #f69738;
+    --tixcal-accent-fg: #1e1202;
+    --tixcal-ok: #34d399;
+    --tixcal-ok-fg: #062519;
+    --tixcal-error: #f87171;
+    --tixcal-error-fg: #3a1018;
+    --tixcal-error-bg: linear-gradient(180deg, #3a2430 0%, #281923 100%);
+    --tixcal-error-border: rgba(248, 113, 113, 0.3);
+    --tixcal-error-muted: #e6c9d0;
+    --tixcal-action-bg: rgba(255, 255, 255, 0.1);
+    --tixcal-action-hover: rgba(255, 255, 255, 0.2);
+    --tixcal-action-border: rgba(255, 255, 255, 0.2);
+    --tixcal-spinner-track: rgba(255, 255, 255, 0.22);
+  }
   .toast {
     /* Where it goes: set by place() (./toast-place.ts), away from Proton's editor. */
     position: fixed; z-index: 2147483647;
@@ -39,68 +60,72 @@ const STYLE = `
     display: flex; gap: 12px; align-items: flex-start;
     padding: 12px 12px 12px 15px; border-radius: 12px; overflow: hidden;
     font: 14px/1.45 "${FONT_FAMILY}", system-ui, -apple-system, "Segoe UI", sans-serif;
-    color: #ffffff; background: linear-gradient(180deg, #242f47 0%, #1a2235 100%);
-    border: 1px solid rgba(255, 255, 255, 0.13);
-    box-shadow: 0 2px 6px rgba(10, 15, 28, 0.28), 0 14px 36px rgba(10, 15, 28, 0.42);
+    color: var(--tixcal-toast-fg); background: var(--tixcal-toast-bg);
+    border: 1px solid var(--tixcal-toast-border);
+    box-shadow: var(--tixcal-toast-shadow);
     -webkit-font-smoothing: antialiased;
   }
   .toast::before {
     content: ""; position: absolute; left: 0; top: 0; bottom: 0; width: 3px;
-    background: #ee861f; pointer-events: none;
+    background: var(--tixcal-accent); pointer-events: none;
   }
   .toast[data-enter] { animation: enter .28s cubic-bezier(0.16, 1, 0.3, 1); }
   @keyframes enter {
     from { opacity: 0; transform: translate(var(--shift, -50%), 10px) scale(.98); }
   }
-  .toast[data-kind="success"]::before { background: #34d399; }
+  .toast[data-kind="success"]::before { background: var(--tixcal-ok); }
   .toast[data-kind="warn"]::before,
-  .toast[data-kind="busy"]::before { background: #ee861f; }
+  .toast[data-kind="busy"]::before { background: var(--tixcal-accent); }
   .toast[data-kind="error"] {
-    background: linear-gradient(180deg, #3a2430 0%, #281923 100%);
-    border-color: rgba(248, 113, 113, 0.3);
+    background: var(--tixcal-error-bg);
+    border-color: var(--tixcal-error-border);
   }
-  .toast[data-kind="error"]::before { background: #f87171; }
+  .toast[data-kind="error"]::before { background: var(--tixcal-error); }
   .mark {
     flex: none; width: 20px; height: 20px; box-sizing: border-box; border-radius: 50%;
     display: flex; align-items: center; justify-content: center;
   }
   .mark svg { width: 12px; height: 12px; }
-  .toast[data-kind="success"] .mark { background: #34d399; color: #062519; }
-  .toast[data-kind="warn"] .mark { background: #ee861f; color: #1e1202; }
-  .toast[data-kind="error"] .mark { background: #f87171; color: #3a1018; }
+  .toast[data-kind="success"] .mark { background: var(--tixcal-ok); color: var(--tixcal-ok-fg); }
+  .toast[data-kind="warn"] .mark { background: var(--tixcal-accent); color: var(--tixcal-accent-fg); }
+  .toast[data-kind="error"] .mark { background: var(--tixcal-error); color: var(--tixcal-error-fg); }
   .toast[data-kind="busy"] .mark {
     width: 18px; height: 18px; margin: 1px;
-    border: 2px solid rgba(255, 255, 255, 0.22); border-top-color: #ee861f;
+    border: 2px solid var(--tixcal-spinner-track); border-top-color: var(--tixcal-accent);
     animation: spin .8s linear infinite;
   }
   @keyframes spin { to { transform: rotate(360deg); } }
   .body { flex: 1; min-width: 0; padding-top: 1px; }
   .title { font-weight: 700; letter-spacing: -0.01em; }
   /* Tinted from the navy, not grey: the second voice on a colored surface. */
-  .next { margin-top: 2px; font-size: 13px; line-height: 1.48; color: #bac6de; overflow-wrap: anywhere; white-space: pre-line; }
-  .toast[data-kind="error"] .next { color: #e6c9d0; }
+  .next { margin-top: 2px; font-size: 13px; line-height: 1.48; color: var(--tixcal-toast-muted); overflow-wrap: anywhere; white-space: pre-line; }
+  .toast[data-kind="error"] .next { color: var(--tixcal-error-muted); }
   .next + .next { margin-top: 4px; }
   .actions { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 10px; }
   button { font: inherit; font-size: 13px; font-weight: 600; cursor: pointer; border-radius: 8px; }
-  button:focus-visible { outline: 2px solid #ee861f; outline-offset: 2px; }
+  button:focus-visible { outline: 2px solid var(--tixcal-accent); outline-offset: 2px; }
   .action {
-    color: #ffffff;
-    background: rgba(255, 255, 255, 0.1);
-    border: 1px solid rgba(255, 255, 255, 0.2);
+    color: var(--tixcal-toast-fg);
+    background: var(--tixcal-action-bg);
+    border: 1px solid var(--tixcal-action-border);
     padding: 6px 12px;
     transition: background-color .15s ease;
   }
-  .action:hover { background: rgba(255, 255, 255, 0.2); }
+  .action:hover { background: var(--tixcal-action-hover); }
   /* Dark ink on the orange: white there is under 3:1. */
-  .action.primary { color: #1e1202; font-weight: 700; background: #ee861f; border-color: #ee861f; }
-  .action.primary:hover { background: #f69738; border-color: #f69738; }
+  .action.primary { color: var(--tixcal-accent-fg); font-weight: 700; background: var(--tixcal-accent); border-color: var(--tixcal-accent); }
+  .action.primary:hover { background: var(--tixcal-accent-hover); border-color: var(--tixcal-accent-hover); }
   .close {
     flex: none; display: flex; align-items: center; justify-content: center;
     width: 24px; height: 24px; margin: -2px -2px 0 0; padding: 0;
-    color: #bac6de; background: none; border: 0; border-radius: 6px;
+    color: var(--tixcal-toast-muted); background: none; border: 0; border-radius: 6px;
     transition: background-color .15s ease, color .15s ease;
   }
-  .close:hover { color: #ffffff; background: rgba(255, 255, 255, 0.1); }
+  .close:hover { color: var(--tixcal-toast-fg); background: var(--tixcal-action-bg); }
+  .sr-only {
+    position: fixed; width: 1px; height: 1px; padding: 0; margin: -1px;
+    overflow: hidden; clip-path: inset(50%); white-space: nowrap; border: 0;
+  }
   @media (prefers-reduced-motion: reduce) {
     .toast[data-enter] { animation: none; }
     .toast[data-kind="busy"] .mark { animation-duration: 2.4s; }
@@ -113,6 +138,10 @@ const DONE_MS = 6000;
 const DONE_WITH_ACTION_MS = 12_000;
 
 let hideTimer: ReturnType<typeof setTimeout> | undefined;
+let autoHideRemaining = 0;
+let autoHideStartedAt = 0;
+let pointerInside = false;
+let focusInside = false;
 let currentTag: string | undefined;
 let currentOnClose: (() => void) | undefined;
 let currentOnReplace: (() => void) | undefined;
@@ -121,6 +150,46 @@ let currentCritical = false;
 let currentButtons: HTMLButtonElement[] = [];
 /** Where the focus was before the shortcut brought it here: where Escape takes it back. */
 let returnFocus: HTMLElement | null = null;
+
+function clearAutoHide(): void {
+  clearTimeout(hideTimer);
+  hideTimer = undefined;
+  autoHideRemaining = 0;
+  autoHideStartedAt = 0;
+  pointerInside = false;
+  focusInside = false;
+}
+
+function startAutoHide(ms: number): void {
+  clearTimeout(hideTimer);
+  hideTimer = undefined;
+  autoHideRemaining = ms;
+  if (ms <= 0 || pointerInside || focusInside) return;
+  autoHideStartedAt = Date.now();
+  hideTimer = setTimeout(() => {
+    hideTimer = undefined;
+    autoHideRemaining = 0;
+    hideToast();
+  }, ms);
+}
+
+function pauseAutoHide(): void {
+  if (hideTimer === undefined) return;
+  clearTimeout(hideTimer);
+  hideTimer = undefined;
+  autoHideRemaining = Math.max(0, autoHideRemaining - (Date.now() - autoHideStartedAt));
+}
+
+function resumeAutoHide(): void {
+  if (hideTimer !== undefined || autoHideRemaining <= 0 || pointerInside || focusInside) return;
+  startAutoHide(autoHideRemaining);
+}
+
+function announce(live: HTMLElement, text: string): void {
+  // Screen readers ignore identical text writes on a live region: alternate a
+  // trailing zero-width space when the same message repeats consecutively.
+  live.textContent = live.textContent === text ? `${text}\u200B` : text;
+}
 
 /**
  * Shows a message over the page, replacing the one before it.
@@ -160,26 +229,22 @@ export function showToast(
   currentOnReplace = undefined;
   if (existing) replaced?.();
 
-  const root = shadowRoot();
+  const { root, slot, live } = shadowParts();
   loadFont();
   // Rises in only when nothing was shown: a busy toast turning into its result stays put.
-  const entering = root.querySelector('.toast') === null;
+  const entering = slot.querySelector('.toast') === null;
   // The keyboard was on the message it replaces: it stays on this one.
   const hadFocus = hasFocus();
-  clearTimeout(hideTimer);
+  clearAutoHide();
   currentTag = options.tag;
   currentOnClose = options.onClose;
   currentOnReplace = options.onReplace;
   currentCritical = incomingCritical;
   currentButtons = [];
-  root.replaceChildren();
 
-  const style = document.createElement('style');
-  style.textContent = STYLE;
   const toast = element('div', 'toast');
   toast.dataset.kind = kind;
   if (entering) toast.dataset.enter = '';
-  toast.setAttribute('role', kind === 'error' ? 'alert' : 'status');
 
   const mark = element('div', 'mark');
   if (kind === 'success') mark.append(icon('M3.5 8.5l3 3 6-7', 2.4));
@@ -229,7 +294,29 @@ export function showToast(
     currentButtons.push(close);
   }
 
-  root.append(style, toast);
+  // Pause auto-dismiss while the pointer hovers or keyboard focus sits in the toast (WCAG 2.2.1).
+  toast.addEventListener('mouseenter', () => {
+    pointerInside = true;
+    pauseAutoHide();
+  });
+  toast.addEventListener('mouseleave', () => {
+    pointerInside = false;
+    resumeAutoHide();
+  });
+  toast.addEventListener('focusin', () => {
+    focusInside = true;
+    pauseAutoHide();
+  });
+  toast.addEventListener('focusout', (event) => {
+    const related = (event as FocusEvent).relatedTarget;
+    if (related instanceof Node && toast.contains(related)) return;
+    focusInside = false;
+    resumeAutoHide();
+  });
+
+  slot.replaceChildren(toast);
+  const spoken = [title, next, options.detail ?? ''].filter((part) => part !== '').join(' — ');
+  announce(live, spoken);
   placed = '';
   naturalSize = null;
   lastGeometry = '';
@@ -238,10 +325,15 @@ export function showToast(
   if (currentButtons.length > 0) guardKeyboard();
   else unguardKeyboard();
   if (hadFocus) {
-    if (currentButtons.length > 0) currentButtons[0]?.focus();
-    else giveFocusBack();
+    if (currentButtons.length > 0) {
+      focusInside = true;
+      currentButtons[0]?.focus();
+    } else {
+      giveFocusBack();
+    }
   }
-  if (kind === 'success') hideTimer = setTimeout(() => hideToast(), hasActions ? DONE_WITH_ACTION_MS : DONE_MS);
+  if (kind === 'success') startAutoHide(hasActions ? DONE_WITH_ACTION_MS : DONE_MS);
+  void root;
 }
 
 /** The placement last applied, so that an unchanged one is not written again. */
@@ -305,7 +397,7 @@ function obstacles(): Box[] {
 
 export function hideToast(tag?: string): void {
   if (tag !== undefined && currentTag !== tag) return;
-  clearTimeout(hideTimer);
+  clearAutoHide();
   if (hasFocus()) giveFocusBack();
   currentTag = undefined;
   currentOnClose = undefined;
@@ -316,7 +408,8 @@ export function hideToast(tag?: string): void {
   naturalSize = null;
   lastGeometry = '';
   lastViewportWidth = 0;
-  toastRoot?.root.replaceChildren();
+  toastRoot?.slot.replaceChildren();
+  if (toastRoot !== undefined) toastRoot.live.textContent = '';
   unguardKeyboard();
 }
 
@@ -347,6 +440,8 @@ export function focusToast(): boolean {
     returnFocus = active instanceof HTMLElement && active !== document.body ? active : null;
   }
   guardKeyboard();
+  focusInside = true;
+  pauseAutoHide();
   first.focus();
   return true;
 }
@@ -358,8 +453,10 @@ function hasFocus(): boolean {
 function giveFocusBack(): void {
   const back = returnFocus;
   returnFocus = null;
+  focusInside = false;
   if (back?.isConnected === true) back.focus({ preventScroll: true });
   else if (document.activeElement instanceof HTMLElement && hasFocus()) document.activeElement.blur();
+  resumeAutoHide();
 }
 
 const KEYBOARD_EVENTS = ['focusin', 'focusout', 'keydown', 'keyup', 'keypress'] as const;
@@ -411,17 +508,27 @@ function onKeyboardEvent(event: Event): void {
 // The host is ours, kept by reference rather than looked up by id (the page
 // could plant an element with that id first), and its shadow root is closed:
 // the page cannot read a toast (a meeting link, an error) or click its buttons.
-let toastRoot: { host: HTMLElement; root: ShadowRoot } | undefined;
+// The stylesheet and the single live region (`role="status"`) are mounted once
+// and kept in the DOM across messages (WCAG 4.1.3).
+let toastRoot: { host: HTMLElement; root: ShadowRoot; slot: HTMLDivElement; live: HTMLDivElement } | undefined;
 
-function shadowRoot(): ShadowRoot {
+function shadowParts(): { host: HTMLElement; root: ShadowRoot; slot: HTMLDivElement; live: HTMLDivElement } {
   if (toastRoot === undefined || !toastRoot.host.isConnected) {
     const host = document.createElement('div');
     host.id = HOST_ID;
     const root = host.attachShadow({ mode: 'closed' });
+    const style = document.createElement('style');
+    style.textContent = STYLE;
+    const live = element('div', 'live sr-only');
+    live.setAttribute('role', 'status');
+    live.setAttribute('aria-live', 'polite');
+    live.setAttribute('aria-atomic', 'true');
+    const slot = element('div', 'slot');
+    root.append(style, live, slot);
     document.body.append(host);
-    toastRoot = { host, root };
+    toastRoot = { host, root, slot, live };
   }
-  return toastRoot.root;
+  return toastRoot;
 }
 
 let fontRequested = false;

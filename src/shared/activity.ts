@@ -13,10 +13,11 @@ export const ACTIVITY_LIMIT = 20;
 export type ActivityOperation = 'create' | 'update' | 'delete';
 
 /**
- * How it went: `done`; `partial` when Tixeo kept some fields as they were or
- * when it was left alone on purpose, with a reason; `signed-out`; `failed`.
+ * How it went: `done`; `partial` when Tixeo applied part of the change;
+ * `skipped` when the meeting was left alone on purpose, with a reason;
+ * `signed-out`; `failed`.
  */
-export type ActivityOutcome = 'done' | 'partial' | 'signed-out' | 'failed';
+export type ActivityOutcome = 'done' | 'partial' | 'skipped' | 'signed-out' | 'failed';
 
 export interface ActivityEntry {
   /** When it ended, in ms. */
@@ -34,7 +35,7 @@ export interface ActivityEntry {
 
 /** What the background answered, as far as the journal is concerned. */
 export type Answer =
-  | { readonly ok: true; readonly notice?: string; readonly deleted?: boolean }
+  | { readonly ok: true; readonly notice?: string; readonly deleted?: boolean; readonly skipped?: boolean }
   | { readonly ok: false; readonly reason: 'signed-out' | 'error'; readonly message: string };
 
 /**
@@ -57,8 +58,11 @@ export function entryFor(
   if (!answer.ok) {
     return { ...base, outcome: answer.reason === 'signed-out' ? 'signed-out' : 'failed', message: answer.message };
   }
-  if (answer.notice !== undefined) return { ...base, outcome: 'partial', message: answer.notice };
-  if (answer.deleted === false) return null;
+  if (answer.notice !== undefined) {
+    const skipped = answer.skipped === true || answer.deleted === false;
+    return { ...base, outcome: skipped ? 'skipped' : 'partial', message: answer.notice };
+  }
+  if (answer.deleted === false || answer.skipped === true) return null;
   return { ...base, outcome: 'done' };
 }
 
@@ -83,7 +87,7 @@ export function withEntry(journal: readonly ActivityEntry[], entry: ActivityEntr
 export function readJournal(value: unknown): ActivityEntry[] {
   if (!Array.isArray(value)) return [];
   const operations: readonly string[] = ['create', 'update', 'delete'];
-  const outcomes: readonly string[] = ['done', 'partial', 'signed-out', 'failed'];
+  const outcomes: readonly string[] = ['done', 'partial', 'skipped', 'signed-out', 'failed'];
   return value.filter((item): item is ActivityEntry => {
     if (typeof item !== 'object' || item === null) return false;
     const record = item as Record<string, unknown>;

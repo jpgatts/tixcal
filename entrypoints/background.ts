@@ -1,7 +1,7 @@
 import { browser } from 'wxt/browser';
 import { syncActionBadge } from '@/src/background/badge';
 import {
-  calendarTab,
+  calendarTabInfo,
   focusMessageInFront,
   injectIntoStaleCalendarTabs,
   injectProtonBridge,
@@ -62,6 +62,8 @@ const CREATED_KEY = 'createdMeetings';
 const PROTON_HEALTH_KEY = 'protonHealth';
 /** storage.session: the last Tixeo operations, for the popup (src/shared/activity.ts). */
 const ACTIVITY_KEY = 'activity';
+/** storage.session: the language last seen on a Proton Calendar tab, so the popup aligns with it. */
+const PROTON_LANG_KEY = 'protonLang';
 
 // Follows sign-ins and sign-outs on the Tixeo web clients (src/tixeo/session-watch.ts),
 // so the badge, the popup and the welcome page change without a click.
@@ -150,6 +152,7 @@ export default defineBackground(() => {
         ok: false,
         reason: 'error',
         message: textsFor(message).background.unexpected,
+        retryable: true,
       });
     });
     return true;
@@ -181,6 +184,9 @@ interface MessageSender {
 
 async function handle(request: Request, sender: MessageSender): Promise<ResponseMap[Request['type']]> {
   const { lang } = request;
+  if (fromProtonCalendar(sender) && typeof lang === 'string' && lang !== '') {
+    void writeSession(PROTON_LANG_KEY, { lang }).catch(() => {});
+  }
   switch (request.type) {
     case 'accounts': {
       const answer = await accounts(lang);
@@ -309,8 +315,16 @@ async function handle(request: Request, sender: MessageSender): Promise<Response
     case 'openCalendar':
       await openOrFocusCalendar();
       return { ok: true };
-    case 'calendarTab':
-      return { ok: true, tab: await calendarTab() };
+    case 'calendarTab': {
+      const info = await calendarTabInfo();
+      if (info.lang !== undefined) {
+        await writeSession(PROTON_LANG_KEY, { lang: info.lang }).catch(() => {});
+        return { ok: true, tab: info.tab, lang: info.lang };
+      }
+      const stored = await readSession(PROTON_LANG_KEY).catch(() => ({}) as Record<string, unknown>);
+      const remembered = typeof stored.lang === 'string' && stored.lang !== '' ? stored.lang : undefined;
+      return { ok: true, tab: info.tab, ...(remembered === undefined ? {} : { lang: remembered }) };
+    }
     case 'reloadCalendar':
       await reloadStaleCalendarTabs();
       await openOrFocusCalendar();

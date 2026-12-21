@@ -28,6 +28,8 @@ async function answer(request: Request): Promise<unknown> {
       return { ok: true, accounts: scenario.accounts ?? [] };
     case 'calendarTab':
       return { ok: true, tab: scenario.tab };
+    case 'serverRefused':
+      return { ok: true, refused: null };
     case 'activity':
       return {
         ok: true,

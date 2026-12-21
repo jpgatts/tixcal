@@ -50,30 +50,43 @@ async function calendarTabs(): Promise<TabLike[]> {
   return tabs.filter((tab) => tab.id !== undefined);
 }
 
-/** Whether this version's content script answers in the tab. */
-async function scriptRuns(tab: TabLike): Promise<boolean> {
+/** Whether this version's content script answers in the tab, and the language Proton uses there. */
+async function pingTab(tab: TabLike): Promise<{ readonly running: boolean; readonly lang?: string }> {
   // Still loading, or put to sleep by the browser: the script starts with the page.
-  if (tab.id === undefined || tab.status === 'loading' || tab.discarded === true) return true;
+  if (tab.id === undefined || tab.status === 'loading' || tab.discarded === true) return { running: true };
   try {
     const ping: Ping = { type: 'ping' };
-    const answer = (await browser.tabs.sendMessage(tab.id, ping)) as { ok?: unknown } | undefined;
-    return answer?.ok === true;
+    const answer = (await browser.tabs.sendMessage(tab.id, ping)) as { ok?: unknown; lang?: unknown } | undefined;
+    if (answer?.ok !== true) return { running: false };
+    return typeof answer.lang === 'string' && answer.lang !== '' ? { running: true, lang: answer.lang } : { running: true };
   } catch {
     // "Receiving end does not exist": no script, or one orphaned by an update.
-    return false;
+    return { running: false };
   }
 }
 
-export async function calendarTab(): Promise<CalendarTab> {
+async function scriptRuns(tab: TabLike): Promise<boolean> {
+  return (await pingTab(tab)).running;
+}
+
+export async function calendarTabInfo(): Promise<{ readonly tab: CalendarTab; readonly lang?: string }> {
   let tabs: TabLike[];
   try {
     tabs = await calendarTabs();
   } catch {
-    return 'unknown';
+    return { tab: 'unknown' };
   }
-  if (tabs.length === 0) return 'absent';
-  const running = await Promise.all(tabs.map(scriptRuns));
-  return running.some(Boolean) ? 'open' : 'stale';
+  if (tabs.length === 0) return { tab: 'absent' };
+  const results = await Promise.all(tabs.map(pingTab));
+  const lang = results.find((result) => result.lang !== undefined)?.lang;
+  return {
+    tab: results.some((result) => result.running) ? 'open' : 'stale',
+    ...(lang === undefined ? {} : { lang }),
+  };
+}
+
+export async function calendarTab(): Promise<CalendarTab> {
+  return (await calendarTabInfo()).tab;
 }
 
 /**

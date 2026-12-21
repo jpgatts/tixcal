@@ -7,6 +7,7 @@ import type { Request } from '@/src/shared/messages';
 import { send } from '@/src/shared/send';
 import { followed } from './follow';
 import { isAlive } from './lifecycle';
+import { errorActions, formatShortDate, openTixeoActions } from './meeting-calls';
 import { lang, texts } from './page';
 import { noteLinkServer, serverField, serverOf } from './servers';
 import { askSignIn } from './sign-in';
@@ -22,6 +23,8 @@ import { askSignIn } from './sign-in';
 
 /** How long a click on "Delete" waits for its confirmation. */
 const DELETE_ARMED_MS = 5 * 60_000;
+/** Marks the notice we append to Proton's delete confirmation prompt. */
+const DELETE_NOTE_MARK = 'data-tixcal-delete-note';
 
 type Recurring = Extract<Request, { type: 'eventDeleted' }>['recurring'];
 
@@ -44,25 +47,47 @@ function cancelPromptWait(): void {
   }
 }
 
+function removeDeletionNote(): void {
+  for (const node of document.querySelectorAll(`[${DELETE_NOTE_MARK}]`)) node.remove();
+}
+
 /** Disarms a click on "Delete" waiting for its confirmation and cancels any pending wait. */
 export function forgetDeletion(): void {
   deleting = null;
   cancelPromptWait();
+  removeDeletionNote();
 }
 
 /**
  * Tracks Proton's confirmation prompt across DOM changes: once the prompt has
- * appeared and then closed without confirming (e.g. clicking the backdrop),
- * disarms `deleting` so a later unrelated prompt cannot fire it.
+ * appeared, notes inside it that TixCal will also delete the Tixeo meeting
+ * (when the user organizes the event); once it closes without confirming
+ * (e.g. clicking the backdrop), disarms `deleting` so a later unrelated prompt
+ * cannot fire it.
  */
 export function syncDeletionPrompt(): void {
   if (deleting === null) return;
   if (Date.now() - deleting.at > DELETE_ARMED_MS) {
     deleting = null;
+    removeDeletionNote();
     return;
   }
-  if (hasOpenPrompt()) {
+  const prompt = document.querySelector(SELECTORS.prompt);
+  if (prompt !== null) {
     deleting.promptSeen = true;
+    if (deleting.ownership === 'own' && prompt.querySelector(`[${DELETE_NOTE_MARK}]`) === null) {
+      const content = prompt.querySelector('.modal-two-content');
+      if (content !== null) {
+        const note = document.createElement('p');
+        note.setAttribute(DELETE_NOTE_MARK, '');
+        note.style.cssText = 'margin: 0.75rem 0 0; font-size: 0.875rem; line-height: 1.4; color: var(--text-weak, inherit);';
+        note.textContent =
+          prompt.querySelector('input[type="radio"]') !== null
+            ? texts().page.deleteConfirmNoticeRecurring
+            : texts().page.deleteConfirmNotice;
+        content.append(note);
+      }
+    }
   } else if (deleting.promptSeen) {
     deleting = null;
   }
@@ -111,14 +136,18 @@ export function noticeDeletionPrompt(prompt: Element): void {
   // Someone else's invitation: nothing to do in Tixeo, nothing to say.
   if (ownership === 'other') return;
   if (ownership === 'unknown') {
-    showToast('warn', texts().page.deleteNotOrganizer);
+    const notice = texts().page.deleteNotOrganizer;
+    const actions = openTixeoActions(notice, id);
+    showToast('warn', notice, ...(actions.length > 0 ? [{ actions }] : []));
     return;
   }
   // Which occurrences Proton deletes, read before the prompt goes away.
   const scope = readRecurringScope(prompt);
   const recurringPrompt = prompt.querySelector('input[type="radio"]') !== null;
   if (scope === null && recurringPrompt) {
-    showToast('warn', texts().page.deleteScopeUnreadable);
+    const notice = texts().page.deleteScopeUnreadable;
+    const actions = openTixeoActions(notice, id);
+    showToast('warn', notice, ...(actions.length > 0 ? [{ actions }] : []));
     return;
   }
   const recurring: Recurring =
@@ -170,15 +199,30 @@ function runEventDeleted(id: string, recurring: Recurring, eventStart: string | 
   ).then((answer) => {
     if (!isAlive()) return;
     if (answer.ok) {
-      if (answer.notice !== undefined) showToast('warn', answer.notice);
-      else if (answer.deleted) showToast('success', texts().page.deleted[recurring?.scope ?? 'event']);
-      else if (fromRetry) hideToast();
+      if (answer.notice !== undefined) {
+        const actions = openTixeoActions(answer.notice, id);
+        showToast('warn', answer.notice, ...(actions.length > 0 ? [{ actions }] : []));
+      } else if (answer.deleted) {
+        const deleted = texts().page.deleted;
+        const scope = recurring?.scope ?? 'event';
+        const shortDate = formatShortDate(eventStart, undefined, lang());
+        const message =
+          scope === 'single'
+            ? deleted.single(shortDate)
+            : scope === 'future'
+              ? deleted.future(shortDate)
+              : deleted[scope];
+        showToast('success', message);
+      } else if (fromRetry) {
+        hideToast();
+      }
     } else if (answer.reason === 'signed-out') {
-      askSignIn(serverOf(id), texts().page.signIn.resume, retry.run);
+      askSignIn(serverOf(id), texts().page.signIn.delete, retry.run, undefined, 'delete');
     } else {
+      const actions = errorActions(answer, retry);
       showToast('error', texts().page.eventDeleteFailed, {
         detail: answer.message,
-        actions: [retry],
+        ...(actions.length > 0 ? { actions } : {}),
       });
     }
   });

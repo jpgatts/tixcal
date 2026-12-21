@@ -26,8 +26,7 @@ export function renderActivitySection(
   if (latest === undefined) return;
   const now = Date.now();
   const locale = pickLocale(lang);
-  const labelOf = (entry: ActivityEntry): string =>
-    texts.label(entry.operation, entry.outcome === 'done', entry.outcome === 'partial');
+  const labelOf = (entry: ActivityEntry): string => texts.label(entry.operation, entry.outcome);
   const when = (entry: ActivityEntry): string => ago(entry.at, now, locale, texts.justNow);
   box.toggleAttribute('data-attention', needsAttention(activity));
 

@@ -1,5 +1,5 @@
 import { meetingLinkFrom } from './meeting-text';
-import type { ProtonFrequencyModel, ProtonVcalDate } from './recurrence';
+import type { ProtonFrequencyModel, ProtonVcalDate, ProtonVcalRrule } from './recurrence';
 
 // Reaching Proton's own state for the event being edited.
 //
@@ -315,6 +315,153 @@ function joinOf(event: Record<string, unknown>, tzid: string): EventJoin | null 
   };
 }
 
+/**
+ * Full safe-primitive snapshot of an event cell in Proton's Day, Week or Month
+ * grid (`.calendar-eventcell` or `.calendar-dayeventcell`), measured live on
+ * calendar.proton.me on 2026-12-21. Used to follow grid drag-and-drop and
+ * resize without opening the event editor.
+ */
+export interface GridEvent {
+  readonly uniqueId: string | null;
+  readonly uid: string | null;
+  readonly isAllDay: boolean;
+  readonly isTemporary: boolean;
+  readonly isSaving: boolean;
+  readonly isDeleted: boolean;
+  readonly start: number;
+  readonly end: number;
+  readonly tzid: string;
+  readonly eventTimeZone: string | null;
+  readonly subject: string;
+  readonly description: string;
+  readonly attendeesEmails: readonly string[];
+  readonly recurring: boolean;
+  readonly rrule: ProtonVcalRrule | null;
+  readonly role: EventRole | null;
+}
+
+export function findGridEvent(element: unknown): GridEvent | null {
+  return walkAncestors(element, (_fiber, props) => {
+    if (typeof props.tzid === 'string' && typeof props.event === 'object' && props.event !== null) {
+      return gridEventOf(props.event as Record<string, unknown>, props.tzid);
+    }
+    return null;
+  });
+}
+
+const KNOWN_RRULE_KEYS = new Set([
+  'freq',
+  'interval',
+  'count',
+  'until',
+  'byday',
+  'bymonthday',
+  'bysetpos',
+  'bymonth',
+  'wkst',
+]);
+
+function extractVcalRrule(raw: unknown): ProtonVcalRrule | null {
+  if (typeof raw !== 'object' || raw === null) return null;
+  const record = raw as Record<string, unknown>;
+  const out: {
+    freq?: string;
+    interval?: number;
+    count?: number;
+    until?: ProtonVcalDate | null;
+    byday?: readonly string[] | string;
+    bymonthday?: readonly number[] | number;
+    bysetpos?: readonly number[] | number;
+    bymonth?: readonly number[] | number;
+    wkst?: string;
+    unknownKeys?: boolean;
+  } = {};
+  if (typeof record.freq === 'string') out.freq = record.freq;
+  if (typeof record.interval === 'number' && Number.isFinite(record.interval)) out.interval = record.interval;
+  if (typeof record.count === 'number' && Number.isFinite(record.count)) out.count = record.count;
+  if (typeof record.wkst === 'string') out.wkst = record.wkst;
+  if (record.until === null) {
+    out.until = null;
+  } else if (typeof record.until === 'object' && record.until !== null) {
+    out.until = extractVcalDate(record.until as Record<string, unknown>);
+  }
+  if (typeof record.byday === 'string') {
+    out.byday = record.byday;
+  } else if (Array.isArray(record.byday) && record.byday.every((item) => typeof item === 'string')) {
+    out.byday = [...record.byday];
+  }
+  const numOrList = (value: unknown): readonly number[] | number | undefined => {
+    if (typeof value === 'number' && Number.isFinite(value)) return value;
+    if (Array.isArray(value) && value.every((item) => typeof item === 'number' && Number.isFinite(item))) return [...value];
+    return undefined;
+  };
+  const bymonthday = numOrList(record.bymonthday);
+  if (bymonthday !== undefined) out.bymonthday = bymonthday;
+  const bysetpos = numOrList(record.bysetpos);
+  if (bysetpos !== undefined) out.bysetpos = bysetpos;
+  const bymonth = numOrList(record.bymonth);
+  if (bymonth !== undefined) out.bymonth = bymonth;
+  if (Object.keys(record).some((key) => !KNOWN_RRULE_KEYS.has(key.toLowerCase()) && record[key] !== undefined)) {
+    out.unknownKeys = true;
+  }
+  return out;
+}
+
+function attendeeEmailFrom(entry: unknown): string | null {
+  if (typeof entry !== 'object' || entry === null) return null;
+  const raw = (entry as Record<string, unknown>).value;
+  if (typeof raw !== 'string') return null;
+  const email = raw.replace(/^mailto:/i, '').trim();
+  return email.includes('@') ? email : null;
+}
+
+function gridEventOf(event: Record<string, unknown>, tzid: string): GridEvent | null {
+  const start = timeOf(event.start);
+  const end = timeOf(event.end);
+  if (start === null || end === null) return null;
+  const data = event.data as Record<string, unknown> | null | undefined;
+  const read = data?.eventReadResult as Record<string, unknown> | null | undefined;
+  const result = read?.result;
+  const first = Array.isArray(result) ? (result[0] as Record<string, unknown> | null | undefined) : undefined;
+  const vevent = first?.veventComponent as Record<string, unknown> | null | undefined;
+  if (typeof vevent !== 'object' || vevent === null) return null;
+
+  const uid = (vevent.uid as { value?: unknown } | undefined)?.value;
+  const summary = (vevent.summary as { value?: unknown } | undefined)?.value;
+  const description = (vevent.description as { value?: unknown } | undefined)?.value;
+  const dtstart = vevent.dtstart as { parameters?: { tzid?: unknown } } | undefined;
+  const eventTimeZone = typeof dtstart?.parameters?.tzid === 'string' && dtstart.parameters.tzid !== '' ? dtstart.parameters.tzid : null;
+  const rawAttendees = vevent.attendee;
+  const attendeesEmails = Array.isArray(rawAttendees)
+    ? rawAttendees.flatMap((entry) => {
+        const email = attendeeEmailFrom(entry);
+        return email === null ? [] : [email];
+      })
+    : [];
+  const rawRrule = (vevent.rrule as { value?: unknown } | undefined)?.value;
+  const rrule = extractVcalRrule(rawRrule);
+  const recurring = rrule !== null || (data?.eventRecurrence !== undefined && data.eventRecurrence !== null);
+
+  return {
+    uniqueId: typeof event.uniqueId === 'string' && event.uniqueId !== '' ? event.uniqueId : null,
+    uid: typeof uid === 'string' && uid !== '' ? uid : null,
+    isAllDay: event.isAllDay === true,
+    isTemporary: event.isTemporary === true,
+    isSaving: event.isSaving === true,
+    isDeleted: event.isDeleted === true || event.isDeleting === true,
+    start,
+    end,
+    tzid,
+    eventTimeZone,
+    subject: typeof summary === 'string' ? summary : '',
+    description: typeof description === 'string' ? description : '',
+    attendeesEmails,
+    recurring,
+    rrule,
+    role: roleOfReadResult(event),
+  };
+}
+
 function timeOf(value: unknown): number | null {
   if (typeof value !== 'object' || value === null) return null;
   try {
@@ -371,6 +518,8 @@ export const BRIDGE_ROLE_REQUEST = 'tixcal:read-role';
 export const BRIDGE_ROLE_ANSWER = 'tixcal:role';
 export const BRIDGE_JOIN_REQUEST = 'tixcal:read-join';
 export const BRIDGE_JOIN_ANSWER = 'tixcal:join';
+export const BRIDGE_GRID_EVENT_REQUEST = 'tixcal:read-grid-event';
+export const BRIDGE_GRID_EVENT_ANSWER = 'tixcal:grid-event';
 export const BRIDGE_DISPOSE = 'tixcal:dispose-bridge';
 
 /** Per-injection event name, authenticated by the content script's random token. */
@@ -421,6 +570,7 @@ export function installBridge(token: string, root: Document = document): AbortCo
   answer(BRIDGE_VIEW_ZONE_REQUEST, BRIDGE_VIEW_ZONE_ANSWER, findViewZone);
   answer(BRIDGE_ROLE_REQUEST, BRIDGE_ROLE_ANSWER, findEventRole);
   answer(BRIDGE_JOIN_REQUEST, BRIDGE_JOIN_ANSWER, findEventJoin);
+  answer(BRIDGE_GRID_EVENT_REQUEST, BRIDGE_GRID_EVENT_ANSWER, findGridEvent);
 
   root.addEventListener(
     bridgeEvent(BRIDGE_DISPOSE, token),

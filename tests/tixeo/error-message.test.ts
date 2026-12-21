@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { en, fr } from '../../src/shared/i18n';
-import { messageFor, technicalDetail } from '../../src/tixeo/error-message';
+import { isRetryableError, messageFor, technicalDetail } from '../../src/tixeo/error-message';
 import type { ApiErrorShape } from '../../src/tixeo/types';
 
 const refused = (code: number, detail?: string, endpoint = '/meetings'): ApiErrorShape => ({
@@ -75,5 +75,24 @@ describe('technicalDetail', () => {
     expect(technicalDetail(refused(1042, 'Meeting start or end date is invalid'))).toBe(
       '/meetings · 400 · code 1042 · Meeting start or end date is invalid',
     );
+  });
+});
+
+describe('isRetryableError', () => {
+  it('returns true for transient network, server and unexpected errors', () => {
+    expect(isRetryableError({ kind: 'network', endpoint: '/meetings' })).toBe(true);
+    expect(isRetryableError({ kind: 'server', status: 503, endpoint: '/meetings' })).toBe(true);
+    expect(isRetryableError({ kind: 'server', status: 500, code: 1000, endpoint: '/meetings' })).toBe(true);
+    expect(isRetryableError({ kind: 'unexpected', endpoint: '/meetings' })).toBe(true);
+  });
+
+  it('returns false for definitive errors and permanent TMMS codes', () => {
+    expect(isRetryableError({ kind: 'forbidden', status: 403, endpoint: '/meetings/m1' })).toBe(false);
+    expect(isRetryableError({ kind: 'not-found', status: 404, endpoint: '/meetings/m1' })).toBe(false);
+    expect(isRetryableError({ kind: 'invalid', status: 400, endpoint: '/meetings' })).toBe(false);
+    expect(isRetryableError({ kind: 'server', status: 500, code: 1024, endpoint: '/meetings' })).toBe(false);
+    expect(isRetryableError(refused(1012))).toBe(false);
+    expect(isRetryableError(refused(1021))).toBe(false);
+    expect(isRetryableError(refused(1033))).toBe(false);
   });
 });

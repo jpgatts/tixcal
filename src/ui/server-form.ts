@@ -11,7 +11,7 @@ export interface ServerFormElements {
   readonly cancel: HTMLButtonElement;
   readonly input: HTMLInputElement;
   readonly error: HTMLElement;
-  readonly lang: string;
+  readonly lang: string | (() => string);
   readonly existingServers: () => readonly string[];
   readonly onAdded: (accounts: readonly AccountStatus[]) => void;
 }
@@ -24,6 +24,7 @@ export interface ServerFormController {
 
 export function bindServerForm(options: ServerFormElements): ServerFormController {
   const { panel, form, toggle, cancel, input, error, lang, existingServers, onAdded } = options;
+  const getLang = (): string => (typeof lang === 'function' ? lang() : lang);
   let adding = false;
 
   function setOpen(open: boolean): void {
@@ -44,7 +45,7 @@ export function bindServerForm(options: ServerFormElements): ServerFormControlle
     for (const button of buttons) button.disabled = true;
     error.hidden = true;
     try {
-      const choice = await addServerFromPage(rawValue, lang, existingServers());
+      const choice = await addServerFromPage(rawValue, getLang(), existingServers());
       if (choice.ok) {
         onAdded(choice.accounts);
         setOpen(false);

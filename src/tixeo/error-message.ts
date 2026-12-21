@@ -106,6 +106,23 @@ function refusedAddress(detail: string): string | undefined {
   return address === undefined || address === '' ? undefined : address;
 }
 
+/**
+ * Whether retrying the exact same call right away may succeed: true only for
+ * transient failures (network, server 5xx without a definitive TMMS code,
+ * unexpected response). Definitive refusals (rights, license, disabled account,
+ * already started, invalid settings…) return false so no pointless Retry button
+ * is offered.
+ */
+export function isRetryableError(error: ApiErrorShape): boolean {
+  if (error.code !== undefined && PERMANENT_CODES.has(error.code)) return false;
+  return error.kind === 'network' || error.kind === 'server' || error.kind === 'unexpected';
+}
+
+const PERMANENT_CODES: ReadonlySet<number> = new Set([
+  1004, 1005, 1007, 1012, 1013, 1014, 1016, 1021, 1024, 1025, 1031, 1032, 1033, 1034, 1037, 1038, 1041, 1042, 1046,
+  1057, 1059, 1060, 1061, 1062, 1063, 1064, 1065, 1066, 1067, 1068, 1069, 1089, 1101, 1111,
+]);
+
 /** What goes to the console: everything the server said, for whoever investigates. */
 export function technicalDetail(error: ApiErrorShape): string {
   return [

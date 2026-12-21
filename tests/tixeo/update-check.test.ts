@@ -36,19 +36,19 @@ describe('unappliedMessage', () => {
 
   it('names the fields, and why when the meeting has started', () => {
     expect(unappliedMessage(['subject'], true, 'fr')).toBe(
-      'Réunion Tixeo mise à jour en partie\nElle a déjà commencé\u00a0: Tixeo n’a pas modifié le titre.',
+      'Réunion Tixeo mise à jour en partie\nElle a déjà commencé\u00a0: Tixeo n’a pas mis à jour le titre. Vérifiez la réunion dans le client web Tixeo.',
     );
     expect(unappliedMessage(['subject', 'startDate', 'duration'], false, 'fr')).toBe(
-      'Réunion Tixeo mise à jour en partie\nTixeo n’a pas modifié le titre, l’horaire et la durée.',
+      'Réunion Tixeo mise à jour en partie\nTixeo n’a pas mis à jour le titre, l’horaire et la durée. Vérifiez la réunion dans le client web Tixeo.',
     );
   });
 
   it('speaks English on an English request', () => {
     expect(unappliedMessage(['subject', 'duration'], false, 'en-US')).toBe(
-      'Tixeo meeting partly updated\nTixeo did not change its title and duration.',
+      'Tixeo meeting partly updated\nTixeo did not update its title and duration. Check the meeting in the Tixeo web client.',
     );
     expect(unappliedMessage(['startDate'], true, 'en')).toBe(
-      'Tixeo meeting partly updated\nIt has already started: Tixeo did not change its time.',
+      'Tixeo meeting partly updated\nIt has already started: Tixeo did not update its time. Check the meeting in the Tixeo web client.',
     );
   });
 });

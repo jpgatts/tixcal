@@ -76,8 +76,7 @@ body::before {
 
 .top-badge {
   margin-left: auto;
-  font-family: var(--font-mono);
-  font-size: 11px;
+  font-size: var(--text-sm);
   font-weight: 500;
   color: var(--muted);
   background: var(--surface);
@@ -88,6 +87,7 @@ body::before {
   align-items: center;
   gap: 6px;
   white-space: nowrap;
+  font-variant-numeric: tabular-nums;
 }
 
 .top-badge-dot {
@@ -95,13 +95,11 @@ body::before {
   height: 6px;
   border-radius: 50%;
   background: var(--ok-dot);
-  box-shadow: 0 0 6px var(--ok-glow);
   flex: none;
 }
 
 .top-badge[data-state="out"] .top-badge-dot {
   background: var(--accent);
-  box-shadow: 0 0 6px var(--accent-glow);
 }
 
 /* ── Two columns: what to do, and what it gives ── */
@@ -214,7 +212,6 @@ body::before {
 .session-line[data-state="signed-in"] .session-icon {
   background: var(--ok-dot);
   color: var(--band-ok-fg);
-  box-shadow: 0 0 0 3px rgba(52, 211, 153, 0.18);
 }
 
 .session-line[data-state="failed"] .session-icon {
@@ -222,8 +219,16 @@ body::before {
   color: #ffffff;
 }
 
-/* Waiting for the sign-in, noticed without a click. */
+/* Not signed in yet: calm static dot before the user clicks Sign in. */
 .session-line[data-state="signed-out"] .session-icon {
+  width: 10px;
+  height: 10px;
+  margin: 5px;
+  background: var(--accent);
+}
+
+/* Waiting for the sign-in after the user clicked Sign in. */
+.session-line[data-state="waiting"] .session-icon {
   width: 16px;
   height: 16px;
   margin: 2px;
@@ -248,6 +253,7 @@ body::before {
 }
 
 .session-line[data-state="signed-out"] .session-who,
+.session-line[data-state="waiting"] .session-who,
 .session-line[data-state="loading"] .session-text {
   font-size: 13.5px;
   font-weight: 500;
@@ -262,7 +268,7 @@ body::before {
 
 .session-meta {
   font-family: var(--font-mono);
-  font-size: 11.5px;
+  font-size: var(--text-sm);
   color: var(--muted);
 }
 
@@ -350,7 +356,29 @@ body::before {
 .tip-icon {
   flex: none;
   margin-top: 2px;
-  color: var(--accent);
+  color: var(--accent-text);
+}
+
+.trust {
+  margin-top: 18px;
+  padding-top: 16px;
+  border-top: 1px solid var(--line);
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.trust-flow {
+  font-size: var(--text-md);
+  font-weight: 700;
+  color: var(--fg);
+}
+
+.trust-text {
+  font-size: var(--text-md);
+  line-height: 1.55;
+  color: var(--muted);
+  text-wrap: pretty;
 }
 
 /* ── The illustration: Proton's editor inside the Instrument showcase ── */
@@ -379,19 +407,18 @@ body::before {
   color: var(--muted);
 }
 
-/* The two moments follow each other: the amber numbered badge says in which order. */
+/* The three moments follow each other: the numbered badge says in which order. */
 .cap-num {
   flex: none;
-  width: 20px;
-  height: 20px;
+  width: 22px;
+  height: 22px;
   border-radius: 50%;
-  border: 1px solid rgba(238, 134, 31, 0.42);
-  background: rgba(238, 134, 31, 0.16);
+  border: 1px solid var(--accent-border);
+  background: var(--surface);
   color: var(--accent-text);
   display: grid;
   place-items: center;
-  font-family: var(--font-mono);
-  font-size: 10.5px;
+  font-size: var(--text-sm);
   font-weight: 700;
   font-variant-numeric: tabular-nums;
 }
@@ -434,7 +461,6 @@ body::before {
 }
 
 .editor-time {
-  font-family: var(--font-mono);
   font-size: var(--text-sm);
   font-variant-numeric: tabular-nums;
 }
@@ -495,10 +521,80 @@ body::before {
   background: var(--accent-soft);
   border: 1px solid var(--accent-border);
   font-family: var(--font-mono);
-  font-size: 11.5px;
+  font-size: var(--text-sm);
   line-height: 1.5;
   color: var(--fg);
   font-variant-numeric: tabular-nums;
+}
+
+.follow-card {
+  padding: 12px 14px;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.follow-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px 8px;
+  font-size: var(--text-sm);
+  font-variant-numeric: tabular-nums;
+}
+
+.follow-time-old {
+  color: var(--muted);
+  text-decoration: line-through;
+}
+
+.follow-arrow {
+  color: var(--muted);
+}
+
+.follow-time-new {
+  color: var(--fg);
+  font-weight: 700;
+}
+
+.follow-status {
+  margin-left: auto;
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 3px 9px;
+  border-radius: 99px;
+  background: var(--ok-bg);
+  color: var(--ok-fg);
+  font-size: var(--text-sm);
+  font-weight: 600;
+}
+
+.follow-join-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  padding-top: 9px;
+  border-top: 1px solid var(--line);
+}
+
+.follow-join-hint {
+  font-size: var(--text-sm);
+  color: var(--muted);
+}
+
+.follow-join-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  height: 24px;
+  padding: 0 10px 0 8px;
+  border-radius: 999px;
+  background: var(--accent);
+  color: var(--accent-fg);
+  font-size: var(--text-sm);
+  font-weight: 600;
 }
 
 #sample-location,

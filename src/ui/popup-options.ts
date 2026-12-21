@@ -27,8 +27,8 @@ export interface OptionsControllerConfig {
   readonly section: HTMLElement;
   readonly pick: HTMLSelectElement;
   readonly list: HTMLUListElement;
-  readonly texts: PagesMessages['popup'];
-  readonly lang: string;
+  readonly texts: PagesMessages['popup'] | (() => PagesMessages['popup']);
+  readonly lang: string | (() => string);
   readonly getAccounts: () => readonly AccountStatus[] | null;
   readonly onError: (message: string, detail?: string) => void;
   readonly onClearError: () => void;
@@ -44,7 +44,9 @@ const keyOf = (choice: Choice): string => `${choice.server} ${choice.profile.id}
 const profileKey = (server: string, profileId: string): string => `${server} ${profileId}`;
 
 export function createOptionsController(config: OptionsControllerConfig): OptionsController {
-  const { section, pick, list, texts, lang, getAccounts, onError, onClearError } = config;
+  const { section, pick, list, getAccounts, onError, onClearError } = config;
+  const getTexts = (): PagesMessages['popup'] => (typeof config.texts === 'function' ? config.texts() : config.texts);
+  const getLang = (): string => (typeof config.lang === 'function' ? config.lang() : config.lang);
   const saveInTurn = serial();
   /** Local overrides for profiles being saved or just saved, so `profile.selected` is never mutated in place. */
   const overrides = new Map<string, ProfileOverride>();
@@ -67,7 +69,7 @@ export function createOptionsController(config: OptionsControllerConfig): Option
     return withProfiles.flatMap((account) => {
       const profiles = account.profiles ?? [];
       return profiles.map((profile) => {
-        const name = profile.isDefault && profiles.length > 1 ? texts.defaultProfile(profile.name) : profile.name;
+        const name = profile.isDefault && profiles.length > 1 ? getTexts().defaultProfile(profile.name) : profile.name;
         const server = account.server ?? '';
         return { server, profile, label: !severalAccounts ? name : profiles.length > 1 ? `${server} · ${name}` : server };
       });
@@ -92,11 +94,12 @@ export function createOptionsController(config: OptionsControllerConfig): Option
     const indicator = label.querySelector('.option-indicator') as HTMLSpanElement;
     box.checked = option.available && (selected.has(option.key) || forced);
     box.disabled = locked || forced;
+    const texts = getTexts();
     if (forced) {
-      text.replaceChildren(texts.access[option.key]);
+      text.replaceChildren(texts.access[option.key], el('small', 'below', texts.pinForcesWeb));
       indicator.className = 'option-indicator option-tag';
-      indicator.replaceChildren(texts.included);
-      label.title = texts.pinForcesWeb;
+      indicator.replaceChildren();
+      label.removeAttribute('title');
     } else if (locked) {
       text.replaceChildren(
         texts.access[option.key],
@@ -130,17 +133,17 @@ export function createOptionsController(config: OptionsControllerConfig): Option
     render();
     return saveInTurn(key, async () => {
       try {
-        const answer = await send({ type: 'saveOptions', server, profileId: profile.id, options: [...keys] }, lang);
+        const answer = await send({ type: 'saveOptions', server, profileId: profile.id, options: [...keys] }, getLang());
         if (answer.ok) {
           entry.confirmed = keys;
           if (entry.selected === keys) onClearError();
         } else {
           if (entry.selected === keys) entry.selected = entry.confirmed;
-          onError(texts.saveFailed, answer.message);
+          onError(getTexts().saveFailed, answer.message);
         }
       } catch {
         if (entry.selected === keys) entry.selected = entry.confirmed;
-        onError(texts.saveFailed);
+        onError(getTexts().saveFailed);
       } finally {
         entry.pending -= 1;
         entry.seq = ++saveSeq;

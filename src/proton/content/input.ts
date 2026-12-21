@@ -2,6 +2,7 @@ import { isSaveClick, isSaving, isSecondaryDialogCancel, promptAnswer, SELECTORS
 import { readRecurringScope } from '@/src/proton/frequency-reader';
 import { forgetDeletion, noticeDeletion, noticeDeletionPrompt } from './deletion';
 import { dispatch, followed, snapshot } from './follow';
+import { cancelGridDragPrompt, confirmGridDragPrompt } from './grid-drag';
 
 // The page's submits, clicks and keys, listened to in the capture phase, turned
 // into events of the followed editor's session (and into deletions).
@@ -12,6 +13,7 @@ function insideEditor(target: EventTarget | null): boolean {
 
 function confirmPrompt(prompt: Element): void {
   noticeDeletionPrompt(prompt);
+  confirmGridDragPrompt(prompt);
   if (followed !== null && followed.session.pendingSave !== null) {
     const scope = readRecurringScope(prompt);
     if (scope !== null) dispatch({ type: 'scope', scope });
@@ -37,6 +39,15 @@ export function onClick(event: MouseEvent): void {
   // must not delete a meeting: only the user's own clicks count.
   if (!event.isTrusted) return;
   noticeDeletion(event);
+  const answer = promptAnswer(event.target);
+  if (answer !== null && event.target instanceof Element) {
+    if (answer.answer === 'cancel') {
+      cancelGridDragPrompt();
+    } else {
+      const prompt = event.target.closest(SELECTORS.prompt);
+      if (prompt !== null) confirmGridDragPrompt(prompt);
+    }
+  }
   if (followed === null) return;
   if (insideEditor(event.target)) {
     if (isSaving(followed.editor)) return;
@@ -51,7 +62,6 @@ export function onClick(event: MouseEvent): void {
   }
   // "Update" in "Which event would you like to update?":
   // which occurrences the pending save is for, read before the prompt goes.
-  const answer = promptAnswer(event.target);
   // (No radio when Proton offers a single choice: the bridge still reads it.)
   if (answer?.answer === 'confirm' && followed.session.pendingSave !== null && event.target instanceof Element) {
     const prompt = event.target.closest(SELECTORS.prompt);
@@ -67,6 +77,7 @@ export function onKeydown(event: KeyboardEvent): void {
   // Escape closes Proton's confirmation without deleting.
   if (event.key === 'Escape') {
     forgetDeletion();
+    cancelGridDragPrompt();
     if (followed !== null) dispatch({ type: 'interacted' });
     return;
   }
@@ -76,6 +87,7 @@ export function onKeydown(event: KeyboardEvent): void {
       const answer = promptAnswer(event.target);
       if (answer?.answer === 'cancel') {
         forgetDeletion();
+        cancelGridDragPrompt();
         if (followed !== null && isSecondaryDialogCancel(event.target, followed.editor)) {
           dispatch({ type: 'interacted' });
         }

@@ -69,7 +69,7 @@ describe('a meeting created in this editor', () => {
 
   it('is patched when the event was moved before saving', () => {
     expect(run(start(blank), created, click, save(withBlock({ draft: moved })), close).actions).toEqual([
-      { type: 'update', id: ID, draft: moved, expectedStart: draft.startDate },
+      { type: 'update', id: ID, draft: moved, expectedStart: draft.startDate, changes: ['time'] },
     ]);
   });
 
@@ -101,7 +101,7 @@ describe('a meeting created in this editor', () => {
 
   it('is patched once when retried after a refused save', () => {
     const result = run(start(blank), created, save(withBlock({ draft: moved })), click, save(withBlock({ draft: moved })), close);
-    expect(result.actions).toEqual([{ type: 'update', id: ID, draft: moved, expectedStart: draft.startDate }]);
+    expect(result.actions).toEqual([{ type: 'update', id: ID, draft: moved, expectedStart: draft.startDate, changes: ['time'] }]);
   });
 });
 
@@ -112,7 +112,7 @@ describe('an existing event carrying a meeting', () => {
 
   it('is patched once the editor closes after a save that changed it', () => {
     expect(run(start(withBlock()), save(withBlock({ draft: moved })), close).actions).toEqual([
-      { type: 'update', id: ID, draft: moved, expectedStart: draft.startDate },
+      { type: 'update', id: ID, draft: moved, expectedStart: draft.startDate, changes: ['time'] },
     ]);
   });
 
@@ -145,7 +145,9 @@ describe('what is not synchronised', () => {
 
   it('an unreadable form gets a notice with the reason', () => {
     const result = run(start(withBlock()), save(withBlock({ draft: null, unreadable: 'Décochez « Toute la journée ».' })), close);
-    expect(result.actions).toEqual([{ type: 'notice', message: 'Réunion Tixeo non mise à jour\nDécochez « Toute la journée ».' }]);
+    expect(result.actions).toEqual([
+      { type: 'notice', message: 'Réunion Tixeo non mise à jour\nDécochez « Toute la journée ». Votre événement est enregistré dans Proton.' },
+    ]);
   });
 
   it('speaks the language Proton is shown in when the form was saved', () => {
@@ -153,7 +155,7 @@ describe('what is not synchronised', () => {
     expect(english.actions).toEqual([{ type: 'notice', message: en.session.blockRemoved }]);
     const recurring = withBlock({ recurring: true, lang: 'en' });
     expect(run(start(recurring), save({ ...recurring, draft: moved }), close).actions).toEqual([
-      { type: 'notice', message: 'Tixeo meeting not updated\nTixeo cannot reproduce this event’s repetition.' },
+      { type: 'notice', message: en.session.recurring },
     ]);
   });
 
@@ -201,6 +203,7 @@ describe('a recurring event', () => {
           id: ID,
           draft: { ...weekly, startDate: moved.startDate },
           recurring: { scope: value, occurrenceStart: draft.startDate },
+          changes: ['time'],
         },
       ]);
     }
@@ -221,12 +224,12 @@ describe('a recurring event', () => {
   it('changes the whole series when it is made to repeat, or was created in this editor', () => {
     const single = withBlock();
     expect(run(start(single), save(series()), close).actions).toEqual([
-      { type: 'update', id: ID, draft: weekly, recurring: { scope: 'all', occurrenceStart: draft.startDate } },
+      { type: 'update', id: ID, draft: weekly, recurring: { scope: 'all', occurrenceStart: draft.startDate }, changes: ['recurrence'] },
     ]);
     const createdWeekly: SessionEvent = { type: 'created', meetingId: ID, draft: weekly };
     const later = { ...weekly, startDate: moved.startDate };
     expect(run(start(blank), createdWeekly, save(series(later)), close).actions).toEqual([
-      { type: 'update', id: ID, draft: later, recurring: { scope: 'all', occurrenceStart: draft.startDate } },
+      { type: 'update', id: ID, draft: later, recurring: { scope: 'all', occurrenceStart: draft.startDate }, changes: ['time'] },
     ]);
   });
 
@@ -255,13 +258,13 @@ describe('an event the user does not organize', () => {
 
   it('still follows a meeting created in this very editor', () => {
     expect(run(start(blank), created, click, save(withBlock({ ownership: 'unknown', draft: moved })), close).actions).toEqual([
-      { type: 'update', id: ID, draft: moved, expectedStart: draft.startDate },
+      { type: 'update', id: ID, draft: moved, expectedStart: draft.startDate, changes: ['time'] },
     ]);
   });
 
   it('normalizes an uppercase meeting id on created so saving matches the lowercase block id', () => {
     const upperCreated: SessionEvent = { type: 'created', meetingId: ID.toUpperCase(), draft };
     const result = run(start(blank), upperCreated, click, save(withBlock({ draft: moved })), close);
-    expect(result.actions).toEqual([{ type: 'update', id: ID, draft: moved, expectedStart: draft.startDate }]);
+    expect(result.actions).toEqual([{ type: 'update', id: ID, draft: moved, expectedStart: draft.startDate, changes: ['time'] }]);
   });
 });

@@ -2,7 +2,7 @@ import { readEventJoin } from '@/src/proton/frequency-reader';
 import { parseMeetingLink } from '@/src/proton/meeting-text';
 import { showToast } from '@/src/proton/toast';
 import { isAlive } from './lifecycle';
-import { runDelete } from './meeting-calls';
+import { openTixeoActions, runDelete } from './meeting-calls';
 import { texts } from './page';
 
 // Before deleting the meeting of an editor that closed without a save seen:
@@ -64,6 +64,8 @@ export function deleteUnlessSaved(
 function keptIfSaved(id: string): boolean {
   if (!eventInGrid(id)) return false;
   console.warn(`[tixeo] meeting ${id} kept: its event is in the calendar, though no save was seen`);
-  showToast('warn', texts().page.savedUnseen);
+  const notice = texts().page.savedUnseen;
+  const actions = openTixeoActions(notice, id);
+  showToast('warn', notice, ...(actions.length > 0 ? [{ actions }] : []));
   return true;
 }

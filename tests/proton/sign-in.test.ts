@@ -81,4 +81,40 @@ describe('sign-in resume flow', () => {
     onReturn();
     expect(run).not.toHaveBeenCalled();
   });
+
+  it('uses « Je suis connecté, reprendre » on the waiting toast and shows an explicit warning after 10 minutes', () => {
+    vi.useFakeTimers();
+    document.documentElement.lang = 'fr';
+    try {
+      const showSpy = vi.spyOn(toast, 'showToast');
+      const run = vi.fn();
+
+      askSignIn('cloud.tixeo.com', 'Connectez-vous', run, 'choice', 'create');
+      showSpy.mock.calls[0]?.[2]?.actions?.[0]?.run();
+      const waitingCall = showSpy.mock.calls[1];
+      expect(waitingCall?.[0]).toBe('busy');
+      expect(waitingCall?.[2]?.actions?.[0]?.label).toBe('Je suis connecté, reprendre');
+
+      // Advance past the 10-minute window and return to the tab.
+      vi.advanceTimersByTime(10 * 60_000 + 1_000);
+      onReturn();
+      expect(run).not.toHaveBeenCalled();
+      const expiredCall = showSpy.mock.calls.at(-1);
+      expect(expiredCall?.[0]).toBe('warn');
+      expect(expiredCall?.[1]).toContain('10 minutes');
+
+      // For an update, the expired warning also offers Retry so the user can still sync.
+      askSignIn('cloud.tixeo.com', 'Connectez-vous', run, undefined, 'update');
+      showSpy.mock.calls.at(-1)?.[2]?.actions?.[0]?.run();
+      vi.advanceTimersByTime(10 * 60_000 + 1_000);
+      onReturn();
+      const updateExpired = showSpy.mock.calls.at(-1);
+      expect(updateExpired?.[0]).toBe('warn');
+      expect(updateExpired?.[2]?.actions?.[0]?.label).toBe('Réessayer');
+      updateExpired?.[2]?.actions?.[0]?.run();
+      expect(run).toHaveBeenCalledTimes(1);
+    } finally {
+      vi.useRealTimers();
+    }
+  });
 });

@@ -204,7 +204,7 @@ describe('popup/main', () => {
     });
 
     expect(document.getElementById('tixeo-name')?.textContent).toBe('Tixeo');
-    expect(document.getElementById('tixeo-state')?.textContent).toBe('à vérifier');
+    expect(document.getElementById('tixeo-state')?.textContent).toBe('serveur indisponible');
     expect(document.getElementById('tixeo-state')?.classList.contains('warn')).toBe(true);
     expect((document.getElementById('band-action') as HTMLButtonElement).hidden).toBe(false);
     expect(document.getElementById('band-action')?.textContent).toBe('Réessayer');
@@ -434,7 +434,7 @@ describe('popup/main', () => {
     expect(serverPanel.hidden).toBe(true);
   });
 
-  it('displays « Suppression partielle » for a partial deletion in the activity journal', async () => {
+  it('displays « Suppression partielle » for a partial deletion and « Réunion non supprimée » for a skipped deletion', async () => {
     const account = makeAccount('cloud.tixeo.com');
     await loadPopup(async (request) => {
       switch (request.type) {
@@ -458,6 +458,14 @@ describe('popup/main', () => {
                 subject: 'Hebdo',
                 message: 'Réunion Tixeo en cours conservée\nLes suivantes ont été supprimées.',
               },
+              {
+                at: Date.now() - 240_000,
+                operation: 'delete',
+                outcome: 'skipped',
+                server: 'cloud.tixeo.com',
+                subject: 'Revue mensuelle',
+                message: 'Réunion Tixeo non supprimée\nElle est en cours.',
+              },
             ],
           };
         case 'serverRefused':
@@ -469,10 +477,13 @@ describe('popup/main', () => {
 
     expect(document.querySelector('#activity-last .last-label')?.textContent).toBe('Suppression partielle');
     expect(document.querySelector('#activity-last .entry-dot')?.getAttribute('data-outcome')).toBe('partial');
-    expect(document.querySelector('#activity-list .entry-dot')?.getAttribute('data-outcome')).toBe('partial');
-    expect(document.querySelector('#activity-list .entry-head b')?.textContent).toBe('Suppression partielle');
-    expect(document.querySelector('#activity-list .entry-time')?.textContent).toContain('2');
-    expect(document.querySelector('#activity-list .entry-message')?.textContent).toBe('Les suivantes ont été supprimées.');
+    const items = document.querySelectorAll('#activity-list .entry');
+    expect(items[0]?.querySelector('.entry-dot')?.getAttribute('data-outcome')).toBe('partial');
+    expect(items[0]?.querySelector('.entry-head b')?.textContent).toBe('Suppression partielle');
+    expect(items[0]?.querySelector('.entry-time')?.textContent).toContain('2');
+    expect(items[0]?.querySelector('.entry-message')?.textContent).toBe('Les suivantes ont été supprimées.');
+    expect(items[1]?.querySelector('.entry-dot')?.getAttribute('data-outcome')).toBe('skipped');
+    expect(items[1]?.querySelector('.entry-head b')?.textContent).toBe('Réunion non supprimée');
   });
 
   it('marks forced and locked access options with pills and lock icon while keeping native checkboxes', async () => {
@@ -504,12 +515,131 @@ describe('popup/main', () => {
 
     const webRow = document.querySelector<HTMLLIElement>('#options-list li[data-key="web"]');
     expect(webRow?.classList.contains('forced')).toBe(true);
-    expect(webRow?.querySelector('.option-tag')?.textContent).toBe('inclus');
+    expect(webRow?.querySelector('.option-text')?.textContent).toContain('Inclus avec le code PIN');
     expect(webRow?.querySelector<HTMLInputElement>('input')?.disabled).toBe(true);
 
     const waitingRow = document.querySelector<HTMLLIElement>('#options-list li[data-key="waitingRoomAutoApprove"]');
     expect(waitingRow?.classList.contains('locked')).toBe(true);
     expect(waitingRow?.querySelector('.option-lock svg')).not.toBeNull();
     expect(waitingRow?.querySelector<HTMLInputElement>('input')?.disabled).toBe(true);
+  });
+
+  it('offers « Signaler le problème » (GitHub Issues) and mentions independence when Proton changes', async () => {
+    const account = makeAccount('cloud.tixeo.com');
+    await loadPopup(async (request) => {
+      switch (request.type) {
+        case 'lastAccounts':
+        case 'accounts':
+          return { ok: true, accounts: [account] };
+        case 'calendarTab':
+          return { ok: true, tab: 'open' };
+        case 'protonHealth':
+          return { ok: true, failing: [{ id: 'menu', since: '2026-12-20T10:00:00.000Z' }] };
+        case 'activity':
+          return { ok: true, entries: [] };
+        case 'serverRefused':
+          return { ok: true, refused: null };
+        default:
+          return { ok: true };
+      }
+    });
+
+    expect(document.getElementById('say-next')?.textContent).toContain('projet indépendant');
+    const reportBtn = document.getElementById('band-secondary') as HTMLButtonElement;
+    expect(reportBtn.hidden).toBe(false);
+    expect(reportBtn.textContent).toBe('Signaler le problème');
+    reportBtn.click();
+    await flush();
+    expect(env.browser.tabs.create).toHaveBeenCalledWith({
+      url: expect.stringContaining('https://github.com/jpgatts/tixcal/issues/new?'),
+    });
+  });
+
+  it('navigates the account menu with keyboard and confirms server removal inline before calling removeServer', async () => {
+    const accountA = makeAccount('cloud.tixeo.com');
+    const accountB = makeAccount('test.tixeo.com');
+    await loadPopup(async (request) => {
+      switch (request.type) {
+        case 'lastAccounts':
+        case 'accounts':
+          return { ok: true, accounts: [accountA, accountB] };
+        case 'removeServer':
+          return { ok: true, accounts: [accountA] };
+        case 'calendarTab':
+          return { ok: true, tab: 'open' };
+        case 'protonHealth':
+          return { ok: true, failing: [] };
+        case 'activity':
+          return { ok: true, entries: [] };
+        case 'serverRefused':
+          return { ok: true, refused: null };
+        default:
+          return { ok: true };
+      }
+    });
+
+    const rows = document.querySelectorAll<HTMLLIElement>('#account-list > li');
+    const secondRow = rows[1] as HTMLLIElement;
+    const moreBtn = secondRow.querySelector<HTMLButtonElement>('.more') as HTMLButtonElement;
+    const menu = secondRow.querySelector<HTMLDivElement>('.menu') as HTMLDivElement;
+    const menuItems = menu.querySelectorAll<HTMLButtonElement>('[role="menuitem"]');
+    expect(menuItems).toHaveLength(2);
+
+    // Arrow navigation inside role="menu".
+    menuItems[0]?.focus();
+    menu.dispatchEvent(new KeyboardEvent('keydown', { key: 'ArrowDown', bubbles: true, cancelable: true }));
+    expect(document.activeElement).toBe(menuItems[1]);
+    menu.dispatchEvent(new KeyboardEvent('keydown', { key: 'Home', bubbles: true, cancelable: true }));
+    expect(document.activeElement).toBe(menuItems[0]);
+    menu.dispatchEvent(new KeyboardEvent('keydown', { key: 'End', bubbles: true, cancelable: true }));
+    expect(document.activeElement).toBe(menuItems[1]);
+    menu.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true, cancelable: true }));
+    expect(document.activeElement).toBe(moreBtn);
+
+    // Clicking Remove opens an inline confirmation instead of calling removeServer immediately.
+    menuItems[1]?.click();
+    expect(env.state.sent.some((r) => r.type === 'removeServer')).toBe(false);
+    const confirmBox = secondRow.querySelector('.account-confirm');
+    expect(confirmBox).not.toBeNull();
+    expect(confirmBox?.textContent).toContain('test.tixeo.com');
+
+    // Cancel closes the confirmation without removing.
+    const cancelBtn = confirmBox?.querySelector<HTMLButtonElement>('.btn.secondary');
+    cancelBtn?.click();
+    expect(secondRow.querySelector('.account-confirm')).toBeNull();
+    expect(env.state.sent.some((r) => r.type === 'removeServer')).toBe(false);
+
+    // Confirming removal calls removeServer.
+    menuItems[1]?.click();
+    const confirmBtn = secondRow.querySelector<HTMLButtonElement>('.account-confirm .btn.danger');
+    confirmBtn?.click();
+    await flush();
+    expect(env.state.sent.some((r) => r.type === 'removeServer' && r.server === 'test.tixeo.com')).toBe(true);
+  });
+
+  it('aligns popup language with Proton Calendar when calendarTab reports another locale', async () => {
+    const account = makeAccount('cloud.tixeo.com');
+    await loadPopup(async (request) => {
+      switch (request.type) {
+        case 'lastAccounts':
+        case 'accounts':
+          return { ok: true, accounts: [account] };
+        case 'calendarTab':
+          return { ok: true, tab: 'open', lang: 'en-US' };
+        case 'protonHealth':
+          return { ok: true, failing: [] };
+        case 'activity':
+          return { ok: true, entries: [] };
+        case 'serverRefused':
+          return { ok: true, refused: null };
+        default:
+          return { ok: true };
+      }
+    });
+
+    expect(document.documentElement.lang).toBe('en');
+    expect(document.getElementById('say-title')?.textContent).toBe('Ready to create meetings');
+    expect(document.getElementById('options-title')?.textContent).toBe('Access to new meetings');
+    expect(document.getElementById('band-action')?.textContent).toBe('Go to Proton Calendar');
   });
 });

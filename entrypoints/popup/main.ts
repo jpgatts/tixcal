@@ -13,11 +13,13 @@ import { renderActivitySection } from '@/src/ui/popup-activity';
 import { createOptionsController } from '@/src/ui/popup-options';
 import { bindServerForm } from '@/src/ui/server-form';
 
-// The popup speaks the browser's language, and says so to the background.
-const LANG = navigator.language;
-const common = commonMessagesFor(LANG);
-const texts = popupMessagesFor(LANG);
-applyPageTexts(texts.page, pickLocale(LANG));
+// The popup starts in the browser's language and aligns with Proton Calendar's
+// language as soon as `calendarTab` reports it (F43).
+let currentLang = navigator.language;
+let common = commonMessagesFor(currentLang);
+let texts = popupMessagesFor(currentLang);
+
+const GITHUB_ISSUES_URL = 'https://github.com/jpgatts/tixcal/issues/new';
 
 const band = byId('band');
 const protonState = byId('proton-state');
@@ -26,6 +28,7 @@ const tixeoState = byId('tixeo-state');
 const sayTitle = byId('say-title');
 const sayNext = byId('say-next');
 const bandAction = byId<HTMLButtonElement>('band-action');
+const bandSecondary = byId<HTMLButtonElement>('band-secondary');
 const recheckButton = byId<HTMLButtonElement>('recheck');
 const accountList = byId<HTMLUListElement>('account-list');
 const optionsSection = byId('options');
@@ -36,10 +39,19 @@ const activityLast = byId('activity-last');
 const activityList = byId<HTMLOListElement>('activity-list');
 const errorBox = byId('error');
 
-byId('tixeo-node').append(createTixeoRosaceSvg({ size: 22, secondaryFill: '#FFFFFF' }));
-byId('options-title').textContent = texts.optionsTitle;
-byId('activity-title').textContent = texts.activity.title;
-optionsPick.setAttribute('aria-label', texts.optionsFor);
+byId('tixeo-node').append(createTixeoRosaceSvg({ size: 22, secondaryFill: 'currentColor' }));
+
+function applyLanguage(nextLang: string): void {
+  currentLang = nextLang;
+  common = commonMessagesFor(currentLang);
+  texts = popupMessagesFor(currentLang);
+  applyPageTexts(texts.page, pickLocale(currentLang));
+  byId('options-title').textContent = texts.optionsTitle;
+  byId('activity-title').textContent = texts.activity.title;
+  optionsPick.setAttribute('aria-label', texts.optionsFor);
+}
+
+applyLanguage(currentLang);
 
 function showError(message: string, detail?: string): void {
   errorBox.textContent = detail === undefined ? message : `${message}\n${detail}`;
@@ -66,8 +78,8 @@ const optionsController = createOptionsController({
   section: optionsSection,
   pick: optionsPick,
   list: optionsList,
-  texts,
-  lang: LANG,
+  texts: () => texts,
+  lang: () => currentLang,
   getAccounts: () => accounts,
   onError: showError,
   onClearError: () => {
@@ -82,7 +94,7 @@ const serverFormController = bindServerForm({
   cancel: byId<HTMLButtonElement>('server-cancel'),
   input: byId<HTMLInputElement>('server'),
   error: byId('server-error'),
-  lang: LANG,
+  lang: () => currentLang,
   existingServers: () => shownServers,
   onAdded: (next) => {
     applyAccounts(next, -1);
@@ -109,7 +121,7 @@ function render(): void {
   });
   optionsController.render();
   renderActivitySection(
-    { box: activityBox, last: activityLast, list: activityList, texts: texts.activity, lang: LANG },
+    { box: activityBox, last: activityLast, list: activityList, texts: texts.activity, lang: currentLang },
     activity,
     accounts?.length ?? 0,
   );
@@ -117,8 +129,9 @@ function render(): void {
 
 // ---- The band ---------------------------------------------------------------
 
-/** What the band's button does, set with its label. */
+/** What the band's buttons do, set with their labels. */
 let bandRun: (() => void) | null = null;
+let bandSecondaryRun: (() => void) | null = null;
 
 function setBandAction(label: string | null, kind: 'primary' | 'ghost', run: (() => void) | null, iconPath?: string): void {
   bandRun = run;
@@ -130,6 +143,12 @@ function setBandAction(label: string | null, kind: 'primary' | 'ghost', run: (()
     document.createTextNode(label),
     ...(iconPath !== undefined && kind === 'primary' ? [strokeIcon(iconPath, 13)] : []),
   );
+}
+
+function setBandSecondary(label: string | null, run: (() => void) | null): void {
+  bandSecondaryRun = run;
+  bandSecondary.hidden = label === null;
+  bandSecondary.textContent = label ?? '';
 }
 
 function setSay(message: string, detail?: string): void {
@@ -149,7 +168,7 @@ function setEnd(node: HTMLElement, text: string, warn = false): void {
 /** The servers that work, as a sentence would list them. */
 function listOf(servers: readonly string[]): string {
   try {
-    return new Intl.ListFormat(pickLocale(LANG), { type: 'conjunction' }).format(servers);
+    return new Intl.ListFormat(pickLocale(currentLang), { type: 'conjunction' }).format(servers);
   } catch {
     return servers.join(', ');
   }
@@ -182,12 +201,21 @@ function renderBand(state: LinkState): void {
     else setEnd(tixeoState, only.error === undefined ? texts.ends.signedOut : texts.ends.failed, true);
   } else {
     tixeoName.textContent = texts.ends.accounts(known.length);
-    const failed = known.some((account) => account.error !== undefined);
-    setEnd(tixeoState, out === 0 ? texts.ends.allActive : failed ? texts.ends.toCheck(out) : texts.ends.toReconnect(out), out > 0);
+    const failedCount = known.filter((account) => !account.signedIn && account.error !== undefined).length;
+    const signedOutCount = out - failedCount;
+    const summary =
+      out === 0
+        ? texts.ends.allActive
+        : failedCount > 0 && signedOutCount === 0
+          ? texts.ends.toCheck(failedCount)
+          : failedCount === 0
+            ? texts.ends.toReconnect(signedOutCount)
+            : `${texts.ends.toReconnect(signedOutCount)} · ${texts.ends.toCheck(failedCount)}`;
+    setEnd(tixeoState, summary, out > 0);
   }
 
   const toCalendar = (): void => {
-    void send({ type: 'openCalendar' }, LANG).then((answer) => {
+    void send({ type: 'openCalendar' }, currentLang).then((answer) => {
       if (answer.ok) window.close();
       else showError(answer.message);
     });
@@ -195,6 +223,7 @@ function renderBand(state: LinkState): void {
   const calendarLabel = calendarTab === 'open' ? texts.goToCalendar : texts.openCalendar;
   // A sign-in is noticed on its own; this is for one the watcher missed.
   recheckButton.hidden = !known.some((account) => !account.signedIn && account.error === undefined);
+  setBandSecondary(null, null);
 
   switch (state.kind) {
     case 'checking':
@@ -216,7 +245,7 @@ function renderBand(state: LinkState): void {
     case 'reload':
       setSay(texts.say.reload);
       setBandAction(texts.reloadTab, 'primary', () => {
-        void send({ type: 'reloadCalendar' }, LANG).then((answer) => {
+        void send({ type: 'reloadCalendar' }, currentLang).then((answer) => {
           if (answer.ok) window.close();
           else showError(answer.message);
         });
@@ -225,6 +254,7 @@ function renderBand(state: LinkState): void {
     case 'proton-changed':
       setSay(texts.say.protonChanged(state.lost));
       setBandAction(texts.copyDiagnostic, 'ghost', () => void copyDiagnostic());
+      setBandSecondary(texts.reportIssue, () => void reportIssue());
       return;
     case 'some-out':
       setSay(texts.say.someOut(state.out + state.failed, state.failed, listOf(state.working)));
@@ -238,14 +268,18 @@ function renderBand(state: LinkState): void {
 }
 
 /** What to send to whoever maintains the extension: versions, and the probes failing. Nothing of the user's. */
-async function copyDiagnostic(): Promise<void> {
-  const lines = [
+function diagnosticLines(): string[] {
+  return [
     `${texts.diagnostic.title} ${browser.runtime.getManifest().version}`,
     new Date().toISOString(),
     navigator.userAgent,
     texts.diagnostic.failing,
     ...protonFailing.map((probe) => `- ${probe.id} (${texts.diagnostic.since(probe.since)})`),
   ];
+}
+
+async function copyDiagnostic(): Promise<void> {
+  const lines = diagnosticLines();
   try {
     await navigator.clipboard.writeText(lines.join('\n'));
     setBandAction(texts.diagnosticCopied, 'ghost', () => void copyDiagnostic());
@@ -254,8 +288,17 @@ async function copyDiagnostic(): Promise<void> {
   }
 }
 
+async function reportIssue(): Promise<void> {
+  const params = new URLSearchParams({
+    title: `${texts.diagnostic.title}: Proton Calendar`,
+    body: diagnosticLines().join('\n'),
+  });
+  await browser.tabs.create({ url: `${GITHUB_ISSUES_URL}?${params.toString()}` });
+  window.close();
+}
+
 function signIn(server: string): void {
-  void send({ type: 'openSignIn', server }, LANG).then((answer) => {
+  void send({ type: 'openSignIn', server }, currentLang).then((answer) => {
     if (answer.ok) window.close();
     else showError(answer.message);
   });
@@ -269,17 +312,22 @@ activityBox.addEventListener('toggle', () => {
 // ---- Checking ----------------------------------------------------------------
 
 async function readActivity(): Promise<void> {
-  const answer = await send({ type: 'activity' }, LANG);
+  const answer = await send({ type: 'activity' }, currentLang);
   if (answer.ok) activity = answer.entries;
 }
 
-async function readCalendarTab(): Promise<void> {
-  const answer = await send({ type: 'calendarTab' }, LANG);
+async function readCalendarTab(): Promise<boolean> {
+  const answer = await send({ type: 'calendarTab' }, currentLang);
   calendarTab = answer.ok ? answer.tab : 'unknown';
+  if (answer.ok && typeof answer.lang === 'string' && answer.lang !== '' && pickLocale(answer.lang) !== pickLocale(currentLang)) {
+    applyLanguage(answer.lang);
+    return true;
+  }
+  return false;
 }
 
 async function readProtonHealth(): Promise<void> {
-  const answer = await send({ type: 'protonHealth' }, LANG);
+  const answer = await send({ type: 'protonHealth' }, currentLang);
   protonFailing = answer.ok && Array.isArray(answer.failing) ? answer.failing : [];
 }
 
@@ -292,7 +340,7 @@ async function start(): Promise<void> {
   // Apart: it waits for a server being checked, which can take a while.
   void showRefusal();
   const [last] = await Promise.all([
-    send({ type: 'lastAccounts' }, LANG),
+    send({ type: 'lastAccounts' }, currentLang),
     readCalendarTab(),
     readActivity(),
     readProtonHealth(),
@@ -307,7 +355,7 @@ async function start(): Promise<void> {
  * its field, unless the user has started typing another one meanwhile.
  */
 async function showRefusal(): Promise<void> {
-  const answer = await send({ type: 'serverRefused' }, LANG);
+  const answer = await send({ type: 'serverRefused' }, currentLang);
   if (!answer.ok || answer.refused === null) return;
   serverFormController.showRefusal(answer.refused.server, answer.refused.message);
 }
@@ -318,8 +366,8 @@ async function refresh(withPageState = true): Promise<void> {
   const startedAt = optionsController.currentSeq();
   try {
     const [answer] = withPageState
-      ? await Promise.all([send({ type: 'accounts' }, LANG), readCalendarTab(), readProtonHealth()])
-      : [await send({ type: 'accounts' }, LANG)];
+      ? await Promise.all([send({ type: 'accounts' }, currentLang), readCalendarTab(), readProtonHealth()])
+      : [await send({ type: 'accounts' }, currentLang)];
     if (answer.ok) {
       applyAccounts(answer.accounts, startedAt);
     } else {
@@ -334,7 +382,7 @@ async function refresh(withPageState = true): Promise<void> {
 
 async function removeServer(server: string): Promise<void> {
   errorBox.hidden = true;
-  const answer = await send({ type: 'removeServer', server }, LANG);
+  const answer = await send({ type: 'removeServer', server }, currentLang);
   if (answer.ok) {
     applyAccounts(answer.accounts, -1);
     render();
@@ -344,6 +392,7 @@ async function removeServer(server: string): Promise<void> {
 }
 
 bandAction.addEventListener('click', () => bandRun?.());
+bandSecondary.addEventListener('click', () => bandSecondaryRun?.());
 
 recheckButton.addEventListener('click', () => {
   void refresh();
@@ -369,7 +418,10 @@ let tabTimer: number | undefined;
 function onTabsChanged(): void {
   window.clearTimeout(tabTimer);
   tabTimer = window.setTimeout(() => {
-    void readCalendarTab().then(renderCurrentBand);
+    void readCalendarTab().then((langChanged) => {
+      if (langChanged) render();
+      else renderCurrentBand();
+    });
   }, 300);
 }
 browser.tabs.onUpdated.addListener((_id, change) => {

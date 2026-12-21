@@ -16,16 +16,16 @@ export async function send<R extends Request>(request: R, lang: string): Promise
   const reloaded = isExtensionPage() ? texts.reloadedPage : texts.reloaded;
   // Once the extension is reloaded, an orphaned script loses its runtime:
   // `browser.runtime` (or its id) disappears before any call can throw.
-  if (browser.runtime?.id === undefined) return failure(reloaded);
+  if (browser.runtime?.id === undefined) return failure(reloaded, { reload: true });
   try {
     const answer: unknown = await browser.runtime.sendMessage({ ...request, lang });
     if (isAnswer(answer)) return answer as ResponseMap[R['type']];
-    return failure(texts.noAnswer);
+    return failure(texts.noAnswer, { retryable: true });
   } catch (error) {
     const detail = error instanceof Error ? error.message : String(error);
-    if (/context invalidated|receiving end does not exist/i.test(detail)) return failure(reloaded);
+    if (/context invalidated|receiving end does not exist/i.test(detail)) return failure(reloaded, { reload: true });
     console.warn(`[tixeo] ${request.type}: ${detail}`);
-    return failure(texts.noAnswer);
+    return failure(texts.noAnswer, { retryable: true });
   }
 }
 
@@ -41,6 +41,12 @@ function isExtensionPage(): boolean {
   return protocol === 'chrome-extension:' || protocol === 'moz-extension:';
 }
 
-function failure<T>(message: string): T {
-  return { ok: false, reason: 'error', message } as T;
+function failure<T>(message: string, flags: { readonly retryable?: boolean; readonly reload?: boolean } = {}): T {
+  return {
+    ok: false,
+    reason: 'error',
+    message,
+    ...(flags.retryable === true ? { retryable: true } : {}),
+    ...(flags.reload === true ? { reload: true } : {}),
+  } as T;
 }

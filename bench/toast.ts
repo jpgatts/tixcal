@@ -18,11 +18,15 @@ const show: Record<ToastName, () => void> = {
   creating: () => showToast('busy', page.creating),
   added: () => showToast('success', page.added, { tag: 'added', actions: [{ label: page.undo, run: nothing }] }),
   addedOnce: () =>
-    showToast('success', page.addedOnce(texts.recurrence.everyNYears), { actions: [{ label: page.undo, run: nothing }] }),
+    showToast(
+      'success',
+      page.addedOnce(texts.recurrence.everyNYears(2), lang.toLowerCase().startsWith('fr') ? '15 déc.' : 'Dec 15'),
+      { actions: [{ label: page.undo, run: nothing }] },
+    ),
   signin: () => showToast('warn', page.signIn.create, { actions: [{ label: texts.common.signIn, run: nothing }] }),
   waiting: () =>
-    showToast('busy', page.waiting, { closable: true, actions: [{ label: texts.common.retry, run: nothing }] }),
-  notwhole: () => showToast('warn', texts.update.notWhole),
+    showToast('busy', page.waiting.create, { closable: true, actions: [{ label: page.signIn.resumeNow, run: nothing }] }),
+  notwhole: () => showToast('warn', texts.update.notWhole, { actions: [{ label: texts.common.openTixeo, run: nothing }] }),
   failed: () =>
     showToast('error', page.updateFailed, {
       detail: texts.service.network,

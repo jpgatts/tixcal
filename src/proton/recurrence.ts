@@ -32,7 +32,7 @@ import {
   weekdayCode,
   weekdayIndex,
 } from '../calendar/recurrence';
-import { type Frequency, icsStamp, type Recurrence, toRRule } from '../calendar/rrule';
+import { type Frequency, icsStamp, type Recurrence, toRRule, WEEKDAYS, type Weekday } from '../calendar/rrule';
 import { dayIn, instantIn } from '../calendar/zone';
 import { protonMessagesFor } from '../shared/i18n/proton';
 
@@ -59,6 +59,20 @@ export interface ProtonVcalDate {
   readonly minutes?: number;
   readonly seconds?: number;
   readonly isUTC?: boolean;
+}
+
+/** Proton's `veventComponent.rrule.value` shape from grid cells (RFC 5545 vCal object). */
+export interface ProtonVcalRrule {
+  readonly freq?: string;
+  readonly interval?: number;
+  readonly count?: number;
+  readonly until?: ProtonVcalDate | null;
+  readonly byday?: readonly string[] | string;
+  readonly bymonthday?: readonly number[] | number;
+  readonly bysetpos?: readonly number[] | number;
+  readonly bymonth?: readonly number[] | number;
+  readonly wkst?: string;
+  readonly unknownKeys?: boolean;
 }
 
 export type ProtonRecurrence =
@@ -118,7 +132,7 @@ export function fromProton(
   const interval = model.interval ?? 1;
   if (interval > MAX_INTERVAL) return unsupported(why.intervalTooLarge);
   // The add-in's YEARLY has no INTERVAL: "every 2 years" cannot be said.
-  if (freq === 'YEARLY' && interval > 1) return unsupported(why.everyNYears);
+  if (freq === 'YEARLY' && interval > 1) return unsupported(why.everyNYears(interval));
 
   const startWeekday = weekdayIndex(start);
   // Proton reads `weekly` and `monthly` when `frequency` (not `type`) says so.
@@ -190,6 +204,149 @@ export function fromProton(
   }
 
   return { kind: 'rule', rrule: toRRule(recurrence), recurrence, ...(count === undefined ? {} : { count }) };
+}
+
+/**
+ * Converts a parsed vCal RRULE object from Proton's grid (`veventComponent.rrule.value`)
+ * into Tixeo's RRULE format, applying the same strict rules as `fromProton` so
+ * unsupported shapes are never silently approximated.
+ */
+export function fromVcalRrule(
+  rrule: ProtonVcalRrule,
+  start: LocalDay,
+  timeZone?: string,
+  lang?: string,
+): ProtonRecurrence {
+  const why = protonMessagesFor(lang).recurrence;
+  if (rrule.unknownKeys === true) return unsupported(why.imported);
+  const rawFreq = rrule.freq?.toUpperCase();
+  if (rawFreq === undefined || !FREQUENCIES.includes(rawFreq as Frequency)) {
+    return unsupported(why.unknownFrequency(String(rrule.freq ?? '')));
+  }
+  const freq = rawFreq as Frequency;
+  if (rrule.interval !== undefined && (!Number.isInteger(rrule.interval) || rrule.interval < 1)) {
+    return unsupported(why.unreadable);
+  }
+  const interval = rrule.interval ?? 1;
+  if (interval > MAX_INTERVAL) return unsupported(why.intervalTooLarge);
+  if (freq === 'YEARLY' && interval > 1) return unsupported(why.everyNYears(interval));
+  // WKST can shift multi-week boundaries; ignore it only when interval is 1 or non-weekly.
+  if (rrule.wkst !== undefined && freq === 'WEEKLY' && interval > 1 && rrule.wkst.toUpperCase() !== 'MO') {
+    return unsupported(why.imported);
+  }
+
+  const startWeekday = weekdayIndex(start);
+  const bydayList = (typeof rrule.byday === 'string' ? [rrule.byday] : (rrule.byday ?? [])).map((part) =>
+    part.trim().toUpperCase(),
+  );
+  const bymonthdayList =
+    typeof rrule.bymonthday === 'number' ? [rrule.bymonthday] : rrule.bymonthday === undefined ? [] : [...rrule.bymonthday];
+  const bysetposList =
+    typeof rrule.bysetpos === 'number' ? [rrule.bysetpos] : rrule.bysetpos === undefined ? [] : [...rrule.bysetpos];
+  const bymonthList =
+    typeof rrule.bymonth === 'number' ? [rrule.bymonth] : rrule.bymonth === undefined ? [] : [...rrule.bymonth];
+
+  const recurrence: { -readonly [K in keyof Recurrence]: Recurrence[K] } = { freq };
+  if (interval > 1) recurrence.interval = interval;
+
+  switch (freq) {
+    case 'DAILY':
+      if (bydayList.length > 0 || bymonthdayList.length > 0 || bysetposList.length > 0 || bymonthList.length > 0) {
+        return unsupported(why.dailyOnDays);
+      }
+      break;
+    case 'WEEKLY': {
+      if (bymonthdayList.length > 0 || bysetposList.length > 0 || bymonthList.length > 0) {
+        return unsupported(why.imported);
+      }
+      const days: Weekday[] = [];
+      for (const code of bydayList) {
+        if (!(WEEKDAYS as readonly string[]).includes(code)) return unsupported(why.imported);
+        if (!days.includes(code as Weekday)) days.push(code as Weekday);
+      }
+      const resolved = days.length > 0 ? days : [weekdayCode(startWeekday)];
+      if (!resolved.includes(weekdayCode(startWeekday))) return unsupported(why.firstDayOutside);
+      recurrence.byDay = resolved;
+      break;
+    }
+    case 'MONTHLY': {
+      if (bymonthList.length > 0) return unsupported(why.imported);
+      if (bydayList.length > 0) {
+        if (bydayList.length > 1 || bymonthdayList.length > 0) return unsupported(why.monthlyOnDays);
+        const match = /^([+-]?\d+)?([A-Z]{2})$/.exec(bydayList[0] ?? '');
+        const dayCode = match?.[2];
+        if (match === null || dayCode === undefined || !(WEEKDAYS as readonly string[]).includes(dayCode)) {
+          return unsupported(why.imported);
+        }
+        const pos = match[1] !== undefined ? Number(match[1]) : bysetposList.length === 1 ? bysetposList[0] : undefined;
+        if (pos === undefined || !Number.isInteger(pos) || (pos !== -1 && (pos < 1 || pos > 4))) {
+          return unsupported(pos === 5 ? why.fifthWeekday : why.imported);
+        }
+        recurrence.byDay = [dayCode as Weekday];
+        recurrence.bySetPos = pos;
+      } else {
+        if (bysetposList.length > 0 || bymonthdayList.length > 1) return unsupported(why.imported);
+        const day = bymonthdayList[0] ?? start.day;
+        if (!Number.isInteger(day) || day < 1 || day > 31) return unsupported(why.imported);
+        recurrence.byMonthDay = day;
+      }
+      break;
+    }
+    case 'YEARLY': {
+      if (bydayList.length > 0 || bysetposList.length > 0) return unsupported(why.yearlyOnDays);
+      if (bymonthList.length > 1 || bymonthdayList.length > 1) return unsupported(why.imported);
+      const month = bymonthList[0] ?? start.month;
+      const day = bymonthdayList[0] ?? start.day;
+      if (!Number.isInteger(month) || month < 1 || month > 12 || !Number.isInteger(day) || day < 1 || day > 31) {
+        return unsupported(why.imported);
+      }
+      recurrence.byMonth = month;
+      recurrence.byMonthDay = day;
+      break;
+    }
+  }
+
+  let count: number | undefined;
+  if (rrule.until !== undefined && rrule.until !== null) {
+    const stamp = vcalUntilStamp(rrule.until, timeZone);
+    if (stamp === null) return unsupported(why.endUnreadable);
+    recurrence.until = stamp;
+  } else if (rrule.count !== undefined) {
+    if (!Number.isInteger(rrule.count)) return unsupported(why.unreadable);
+    count = rrule.count;
+    if (count < 1) return { kind: 'none' };
+    if (count > MAX_COUNT) return unsupported(why.tooMany);
+    const last = nthOccurrence(recurrence, start, count);
+    const stamp = last === null ? null : endOfDay(last, timeZone);
+    if (stamp === null) return unsupported(why.lastNotFound);
+    recurrence.until = stamp;
+  }
+
+  return { kind: 'rule', rrule: toRRule(recurrence), recurrence, ...(count === undefined ? {} : { count }) };
+}
+
+function vcalUntilStamp(until: ProtonVcalDate, timeZone: string | undefined): string | null {
+  const timed = storedUntil(until, timeZone);
+  if (timed !== null) return icsStamp(timed);
+  // Date-only UNTIL (no hours): end of that day in the event's time zone.
+  const { year, month, day } = until;
+  if (
+    typeof year !== 'number' ||
+    typeof month !== 'number' ||
+    typeof day !== 'number' ||
+    !Number.isInteger(year) ||
+    !Number.isInteger(month) ||
+    !Number.isInteger(day) ||
+    year < 1 ||
+    year > MAX_ICS_YEAR ||
+    month < 1 ||
+    month > 12 ||
+    day < 1 ||
+    day > daysIn(year, month)
+  ) {
+    return null;
+  }
+  return endOfDay({ year, month, day }, timeZone);
 }
 
 /** Whether a custom rule has the parts Proton's form always gives it, of the expected kinds. */

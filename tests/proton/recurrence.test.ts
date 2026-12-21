@@ -121,7 +121,7 @@ describe('fromProton, when Proton changes its model', () => {
     const model = { ...custom({ frequency: 'WEEKLY', interval: 2, weekly: { days: [1, 5] }, ends: { type: 'COUNT', count: 5 } }), ...change };
     expect(fromProton(model as ProtonFrequencyModel, friday, undefined, 'fr')).toEqual({
       kind: 'unsupported',
-      why: 'la règle de répétition de Proton est illisible',
+      why: 'règle de répétition illisible dans Proton',
     });
   });
 

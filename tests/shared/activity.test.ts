@@ -23,14 +23,16 @@ describe('entryFor', () => {
     });
   });
 
-  it('keeps the notice of an update Tixeo did not fully apply', () => {
-    const entry = entryFor('update', { ok: true, notice: 'Titre non suivi' }, context);
-    expect(entry).toMatchObject({ outcome: 'partial', message: 'Titre non suivi' });
+  it('keeps the notice of an update Tixeo did not fully apply vs one skipped on purpose', () => {
+    const partial = entryFor('update', { ok: true, notice: 'Titre non suivi' }, context);
+    expect(partial).toMatchObject({ outcome: 'partial', message: 'Titre non suivi' });
+    const skipped = entryFor('update', { ok: true, skipped: true, notice: 'Réunion en cours' }, context);
+    expect(skipped).toMatchObject({ outcome: 'skipped', message: 'Réunion en cours' });
   });
 
-  it('keeps why a deletion was refused or partially completed', () => {
+  it('distinguishes a skipped deletion from a partial deletion', () => {
     const refused = entryFor('delete', { ok: true, deleted: false, notice: 'Réunion en cours' }, context);
-    expect(refused).toMatchObject({ outcome: 'partial', message: 'Réunion en cours' });
+    expect(refused).toMatchObject({ outcome: 'skipped', message: 'Réunion en cours' });
     const partial = entryFor('delete', { ok: true, deleted: true, notice: 'Réunion Tixeo en cours conservée\nLes suivantes ont été supprimées.' }, context);
     expect(partial).toMatchObject({
       outcome: 'partial',

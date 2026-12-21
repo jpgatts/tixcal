@@ -3,12 +3,12 @@
     "message": "TixCal — Tixeo for Proton Calendar"
   },
   "extensionDescription": {
-    "message": "Adds “Tixeo meeting” to Proton Calendar’s Video conferencing menu: creates the Tixeo meeting and puts its link in the event."
+    "message": "Adds “Tixeo meeting” to Proton Calendar’s Video conferencing menu: creates the meeting, adds its link, and keeps it up to date."
   },
   "actionTitle": {
     "message": "TixCal — Tixeo for Proton Calendar"
   },
   "focusMessageCommand": {
-    "message": "Go to the extension’s message in Proton Calendar"
+    "message": "Go to TixCal’s message in Proton Calendar"
   }
 }

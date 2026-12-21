@@ -150,4 +150,85 @@ describe('the keyboard shortcut', () => {
     spy.mockRestore();
     heightSpy.mockRestore();
   });
+
+  it('keeps a single persistent live region across messages and updates its text', () => {
+    disposeToast();
+    const captured: { root: ShadowRoot | null } = { root: null };
+    const origAttach = Element.prototype.attachShadow;
+    const attachSpy = vi.spyOn(Element.prototype, 'attachShadow').mockImplementation(function (
+      this: Element,
+      init: ShadowRootInit,
+    ) {
+      const root = origAttach.call(this, init);
+      captured.root = root;
+      return root;
+    });
+    try {
+      showToast('busy', 'Création…');
+      const live1 = captured.root?.querySelector('[role="status"]');
+      expect(live1).not.toBeNull();
+      expect(live1?.textContent).toBe('Création…');
+      expect(captured.root?.querySelectorAll('[role="status"]')).toHaveLength(1);
+
+      showToast('success', 'Réunion Tixeo ajoutée\nEnregistrez.');
+      const live2 = captured.root?.querySelector('[role="status"]');
+      expect(live2).toBe(live1);
+      expect(live2?.textContent).toBe('Réunion Tixeo ajoutée — Enregistrez.');
+      expect(captured.root?.querySelector('.toast')?.getAttribute('role')).toBeNull();
+
+      hideToast();
+      expect(captured.root?.querySelector('[role="status"]')).toBe(live1);
+      expect(live1?.textContent).toBe('');
+    } finally {
+      attachSpy.mockRestore();
+      disposeToast();
+    }
+  });
+
+  it('pauses success toast auto-dismiss while hovered or focused and resumes afterwards', () => {
+    disposeToast();
+    vi.useFakeTimers();
+    const captured: { root: ShadowRoot | null } = { root: null };
+    const origAttach = Element.prototype.attachShadow;
+    const attachSpy = vi.spyOn(Element.prototype, 'attachShadow').mockImplementation(function (
+      this: Element,
+      init: ShadowRootInit,
+    ) {
+      const root = origAttach.call(this, init);
+      captured.root = root;
+      return root;
+    });
+    try {
+      showToast('success', 'Réunion Tixeo ajoutée', {
+        actions: [{ label: 'Retirer la réunion', run: () => undefined }],
+      });
+      const toastEl = captured.root?.querySelector('.toast') as HTMLElement;
+      expect(toastEl).not.toBeNull();
+
+      // Advance 5s out of 12s, then hover: must stay visible well past 12s.
+      vi.advanceTimersByTime(5_000);
+      toastEl.dispatchEvent(new MouseEvent('mouseenter'));
+      vi.advanceTimersByTime(30_000);
+      expect(captured.root?.querySelector('.toast')).toBe(toastEl);
+
+      // Leave hover: remaining 7s resumes.
+      toastEl.dispatchEvent(new MouseEvent('mouseleave'));
+      vi.advanceTimersByTime(6_500);
+      expect(captured.root?.querySelector('.toast')).toBe(toastEl);
+
+      // Focus via shortcut before remaining 500ms expires: pauses again.
+      expect(focusToast()).toBe(true);
+      vi.advanceTimersByTime(20_000);
+      expect(captured.root?.querySelector('.toast')).toBe(toastEl);
+
+      // Escape returns focus: remaining 500ms resumes and dismisses the toast.
+      key(host(), 'Escape');
+      vi.advanceTimersByTime(600);
+      expect(captured.root?.querySelector('.toast')).toBeNull();
+    } finally {
+      attachSpy.mockRestore();
+      disposeToast();
+      vi.useRealTimers();
+    }
+  });
 });

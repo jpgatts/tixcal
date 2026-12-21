@@ -64,13 +64,61 @@ function accountRow(account: AccountStatus, several: boolean, actions: AccountLi
     button.addEventListener('click', () => onSignIn(server));
     row.append(button);
   }
-  if (several) row.append(...moreMenu(server, texts, onSignIn, onRemove));
+  if (several) row.append(...moreMenu(row, server, texts, onSignIn, onRemove));
   if (account.error !== undefined) row.append(el('p', 'account-error', account.error));
   return row;
 }
 
-/** The "..." menu of an account: open web client or remove server. */
+/** Inline confirmation explaining the consequence before removing a server. */
+function showRemoveConfirm(
+  row: HTMLLIElement,
+  more: HTMLButtonElement,
+  server: string,
+  texts: PagesMessages['popup'],
+  onRemove: (server: string) => void,
+): void {
+  const existing = row.querySelector<HTMLElement>('.account-confirm');
+  if (existing !== null) {
+    existing.querySelector<HTMLButtonElement>('button')?.focus();
+    return;
+  }
+  const box = el('div', 'account-confirm');
+  box.setAttribute('role', 'region');
+  box.setAttribute('aria-label', texts.removeServer);
+  box.append(el('p', 'account-confirm-text', texts.removeServerConfirm(server)));
+
+  const actions = el('div', 'account-confirm-actions');
+  const close = (): void => {
+    box.remove();
+    more.focus();
+  };
+  const cancel = el('button', 'btn secondary compact', texts.page.cancel);
+  cancel.type = 'button';
+  cancel.addEventListener('click', close);
+
+  const confirm = el('button', 'btn danger compact', texts.removeConfirmAction);
+  confirm.type = 'button';
+  confirm.addEventListener('click', () => {
+    box.remove();
+    onRemove(server);
+  });
+
+  actions.append(cancel, confirm);
+  box.append(actions);
+  box.addEventListener('keydown', (event) => {
+    if (event.key === 'Escape') {
+      event.preventDefault();
+      event.stopPropagation();
+      close();
+    }
+  });
+  row.append(box);
+  cancel.focus();
+}
+
+/** The "..." menu of an account: open web client or remove server (with keyboard navigation). */
 function moreMenu(
+  row: HTMLLIElement,
   server: string,
   texts: PagesMessages['popup'],
   onSignIn: (server: string) => void,
@@ -85,33 +133,108 @@ function moreMenu(
   more.type = 'button';
   more.setAttribute('aria-label', texts.more(server));
   more.setAttribute('aria-haspopup', 'menu');
+  more.setAttribute('aria-expanded', 'false');
   more.append(strokeIcon(ICON_DOTS, 16, 2.6));
   more.popoverTargetElement = menu;
+
+  let focusOnOpen: 'first' | 'last' = 'first';
+  let keepFocusOut = false;
+
+  const items = (): HTMLButtonElement[] => [...menu.querySelectorAll<HTMLButtonElement>('[role="menuitem"]')];
+
+  const hideMenu = (restoreFocus: boolean): void => {
+    keepFocusOut = !restoreFocus;
+    if (typeof menu.hidePopover === 'function') {
+      try {
+        menu.hidePopover();
+      } catch {
+        // Ignore when already closed or unsupported in a test environment.
+      }
+    }
+    more.setAttribute('aria-expanded', 'false');
+    if (restoreFocus) more.focus();
+  };
 
   const item = (label: string, run: () => void, danger = false): HTMLButtonElement => {
     const button = el('button', danger ? 'menu-item danger' : 'menu-item', label);
     button.type = 'button';
     button.setAttribute('role', 'menuitem');
     button.addEventListener('click', () => {
-      menu.hidePopover();
+      hideMenu(false);
       run();
     });
     return button;
   };
   menu.append(
     item(texts.openWebClient, () => onSignIn(server)),
-    item(texts.removeServer, () => onRemove(server), true),
+    item(texts.removeServer, () => showRemoveConfirm(row, more, server, texts, onRemove), true),
   );
+
+  more.addEventListener('keydown', (event) => {
+    if (event.key !== 'ArrowDown' && event.key !== 'ArrowUp') return;
+    event.preventDefault();
+    focusOnOpen = event.key === 'ArrowUp' ? 'last' : 'first';
+    if (typeof menu.showPopover === 'function') {
+      try {
+        menu.showPopover();
+      } catch {
+        // Fallback when Popover API is unavailable.
+      }
+    }
+    const list = items();
+    (focusOnOpen === 'last' ? list.at(-1) : list[0])?.focus();
+  });
+
+  menu.addEventListener('keydown', (event) => {
+    const list = items();
+    if (list.length === 0) return;
+    const current = list.indexOf(document.activeElement as HTMLButtonElement);
+    switch (event.key) {
+      case 'ArrowDown':
+        event.preventDefault();
+        list[(current + 1 + list.length) % list.length]?.focus();
+        break;
+      case 'ArrowUp':
+        event.preventDefault();
+        list[(current - 1 + list.length) % list.length]?.focus();
+        break;
+      case 'Home':
+        event.preventDefault();
+        list[0]?.focus();
+        break;
+      case 'End':
+        event.preventDefault();
+        list.at(-1)?.focus();
+        break;
+      case 'Escape':
+        event.preventDefault();
+        event.stopPropagation();
+        hideMenu(true);
+        break;
+      case 'Tab':
+        hideMenu(false);
+        break;
+    }
+  });
 
   // Under the button, right edges aligned; above it when the popup ends too soon.
   menu.addEventListener('toggle', (event) => {
-    if ((event as ToggleEvent).newState !== 'open') return;
+    const open = (event as ToggleEvent).newState === 'open';
+    more.setAttribute('aria-expanded', open ? 'true' : 'false');
+    if (!open) {
+      const shouldRestore = !keepFocusOut && menu.contains(document.activeElement);
+      keepFocusOut = false;
+      if (shouldRestore) more.focus();
+      return;
+    }
     const anchor = more.getBoundingClientRect();
     const below = anchor.bottom + 4;
     const fits = below + menu.offsetHeight + 8 <= window.innerHeight;
     menu.style.top = `${fits ? below : Math.max(8, anchor.top - menu.offsetHeight - 4)}px`;
     menu.style.left = `${Math.max(8, anchor.right - menu.offsetWidth)}px`;
-    menu.querySelector<HTMLButtonElement>('button')?.focus();
+    const list = items();
+    (focusOnOpen === 'last' ? list.at(-1) : list[0])?.focus();
+    focusOnOpen = 'first';
   });
   return [more, menu];
 }

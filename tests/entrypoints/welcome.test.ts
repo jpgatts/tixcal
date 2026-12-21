@@ -182,7 +182,7 @@ describe('welcome/main', () => {
     const badge = document.getElementById('top-badge') as HTMLElement;
     expect(badge.hidden).toBe(false);
     expect(badge.dataset.state).toBe('out');
-    expect(document.getElementById('top-badge-text')?.textContent).toBe('session requise');
+    expect(document.getElementById('top-badge-text')?.textContent).toBe('connexion requise');
 
     env.state.onMessage?.(
       {
@@ -194,5 +194,36 @@ describe('welcome/main', () => {
 
     expect(badge.dataset.state).toBe('ready');
     expect(document.getElementById('top-badge-text')?.textContent).toBe('cloud.tixeo.com · 18.2.1');
+  });
+
+  it('names each server on multi-server sign-in buttons and shows « Non connecté » before clicking', async () => {
+    await loadWelcome(async (request) => {
+      if (request.type === 'accounts') {
+        return {
+          ok: true,
+          accounts: [
+            { signedIn: false, server: 'cloud.tixeo.com' },
+            { signedIn: false, server: 'test.tixeo.com' },
+          ],
+        };
+      }
+      return { ok: true };
+    });
+    await flush();
+
+    const lines = [...document.querySelectorAll<HTMLLIElement>('#session-list > li')];
+    expect(lines).toHaveLength(2);
+    expect(lines[0]?.dataset.state).toBe('signed-out');
+    expect(lines[0]?.querySelector('.session-who')?.textContent).toBe('Non connecté');
+    expect(lines[0]?.querySelector('button')?.textContent).toContain('Se connecter à cloud.tixeo.com');
+    expect(lines[1]?.querySelector('button')?.textContent).toContain('Se connecter à test.tixeo.com');
+
+    lines[1]?.querySelector<HTMLButtonElement>('button')?.click();
+    expect(lines[1]?.dataset.state).toBe('waiting');
+    expect(lines[1]?.querySelector('.session-who')?.textContent).toBe('En attente de votre connexion…');
+
+    // Server form button order matches popup: Cancel then Add (F44).
+    const formButtons = [...document.querySelectorAll<HTMLButtonElement>('#server-form button')];
+    expect(formButtons.map((b) => b.type)).toEqual(['button', 'submit']);
   });
 });

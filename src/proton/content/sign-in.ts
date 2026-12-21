@@ -12,10 +12,13 @@ import { lang, texts } from './page';
 /** How long an operation waits for its sign-in. */
 const RESUME_MS = 10 * 60_000;
 
+export type SignInOperation = 'create' | 'update' | 'delete';
+
 interface PendingResume {
   readonly run: () => void;
   readonly until: number;
   readonly tag: string | undefined;
+  readonly operation: SignInOperation;
 }
 
 let resume: PendingResume | null = null;
@@ -23,9 +26,15 @@ let resume: PendingResume | null = null;
 /**
  * `message`: what will happen once signed in. `run`: the operation, again.
  * `tag`: given to the messages, so that they and the operation can be dropped
- * together (see dropSignIn).
+ * together (see dropSignIn). `operation`: named when the 10-minute wait expires.
  */
-export function askSignIn(server: string | undefined, message: string, run: () => void, tag?: string): void {
+export function askSignIn(
+  server: string | undefined,
+  message: string,
+  run: () => void,
+  tag?: string,
+  operation: SignInOperation = 'update',
+): void {
   resume = null;
   showToast('warn', message, {
     ...(tag === undefined ? {} : { tag }),
@@ -33,9 +42,9 @@ export function askSignIn(server: string | undefined, message: string, run: () =
       {
         label: texts().common.signIn,
         run: () => {
-          const pending: PendingResume = { run, until: Date.now() + RESUME_MS, tag };
+          const pending: PendingResume = { run, until: Date.now() + RESUME_MS, tag, operation };
           resume = pending;
-          showToast('busy', texts().page.waiting, {
+          showToast('busy', texts().page.waiting[operation], {
             ...(tag === undefined ? {} : { tag }),
             closable: true,
             onClose: () => {
@@ -44,13 +53,18 @@ export function askSignIn(server: string | undefined, message: string, run: () =
             onReplace: () => {
               if (resume === pending) resume = null;
             },
-            actions: [{ label: texts().common.retry, run: resumeNow }],
+            actions: [{ label: texts().page.signIn.resumeNow, run: resumeNow }],
           });
           void send({ type: 'openSignIn', ...(server === undefined ? {} : { server }) }, lang()).then((answer) => {
             if (!isAlive() || resume !== pending) return;
             if (!answer.ok) {
               resume = null;
-              showToast('error', answer.message, tag === undefined ? {} : { tag });
+              const actions =
+                answer.reload === true ? [{ label: texts().common.reload, run: () => window.location.reload() }] : [];
+              showToast('error', answer.message, {
+                ...(tag === undefined ? {} : { tag }),
+                ...(actions.length > 0 ? { actions } : {}),
+              });
             }
           });
         },
@@ -64,7 +78,13 @@ function resumeNow(): void {
   resume = null;
   if (pending === null || !isAlive()) return;
   if (Date.now() > pending.until) {
-    hideToast();
+    const expired = texts().page.signIn.expired[pending.operation];
+    const actions =
+      pending.operation === 'create' ? [] : [{ label: texts().common.retry, run: pending.run }];
+    showToast('warn', expired, {
+      ...(pending.tag === undefined ? {} : { tag: pending.tag }),
+      ...(actions.length > 0 ? { actions } : {}),
+    });
     return;
   }
   pending.run();

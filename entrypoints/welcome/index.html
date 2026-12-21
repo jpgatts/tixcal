@@ -48,8 +48,8 @@
                 <input id="server" name="server" class="field" autocomplete="url" placeholder="tixeo.example.com" spellcheck="false" aria-describedby="server-error" required />
                 <p id="server-error" class="error" role="alert" hidden></p>
                 <div class="row">
-                  <button type="submit" class="btn primary" data-i18n="add">Add</button>
                   <button type="button" id="server-cancel" class="btn secondary" data-i18n="cancel">Cancel</button>
+                  <button type="submit" class="btn primary" data-i18n="add">Add</button>
                 </div>
               </form>
             </div>
@@ -64,9 +64,14 @@
             </svg>
             <span id="tip-text" data-i18n="tipText"></span>
           </p>
+
+          <section class="trust" aria-labelledby="trust-flow">
+            <p id="trust-flow" class="trust-flow" data-i18n="privacyFlow">Your browser → your Tixeo server</p>
+            <p class="trust-text" data-i18n="privacyText"></p>
+          </section>
         </div>
 
-        <!-- The gesture in Proton's editor, and what the event gets: drawn, not a capture. -->
+        <!-- The gesture in Proton's event form, what the event gets, and how it follows: drawn, not a capture. -->
         <div class="demo">
           <figure>
             <figcaption><span class="cap-num">1</span><span data-i18n="capChoose">You choose “Tixeo meeting”</span></figcaption>
@@ -94,7 +99,7 @@
             </div>
           </figure>
           <figure>
-            <figcaption><span class="cap-num">2</span><span data-i18n="capResult">The event gets the link and the PIN code</span></figcaption>
+            <figcaption><span class="cap-num">2</span><span data-i18n="capResult">TixCal adds the link and the Tixeo block</span></figcaption>
             <dl class="editor result">
               <dt data-i18n="location">Location</dt>
               <dd id="sample-location"></dd>
@@ -102,6 +107,32 @@
               <dd id="sample-block"></dd>
             </dl>
             <p class="demo-note" data-i18n="sampleNote"></p>
+          </figure>
+          <figure>
+            <figcaption><span class="cap-num">3</span><span data-i18n="capFollow">You edit or move the event: the meeting follows</span></figcaption>
+            <div class="editor follow-card">
+              <div class="follow-row">
+                <span class="follow-time-old">10:00 – 10:30</span>
+                <span class="follow-arrow" aria-hidden="true">→</span>
+                <strong class="follow-time-new">14:00 – 14:30</strong>
+                <span class="follow-status">
+                  <svg width="12" height="12" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                    <path d="M3.5 8.5l3 3 6-7" />
+                  </svg>
+                  <span data-i18n="followUpdated">Tixeo meeting updated</span>
+                </span>
+              </div>
+              <div class="follow-join-row">
+                <span class="follow-join-hint" data-i18n="followJoinHint">5 min before start</span>
+                <span class="follow-join-pill" aria-hidden="true">
+                  <svg width="13" height="13" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                    <rect x="1.5" y="4" width="9" height="8" rx="1.5" />
+                    <path d="M10.5 7l4-2.2v6.4l-4-2.2" />
+                  </svg>
+                  <span data-i18n="followJoinBtn">Join</span>
+                </span>
+              </div>
+            </div>
           </figure>
         </div>
       </div>

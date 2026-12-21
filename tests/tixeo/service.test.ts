@@ -426,6 +426,7 @@ describe('service', () => {
         ok: false,
         reason: 'error',
         message: fr.service.network,
+        retryable: true,
       });
     });
 
@@ -438,6 +439,7 @@ describe('service', () => {
         ok: false,
         reason: 'error',
         message: fr.service.network,
+        retryable: true,
       });
       expect(mocks.rememberWebSession).not.toHaveBeenCalled();
     });
@@ -515,7 +517,7 @@ describe('service', () => {
       mocks.getMe.mockResolvedValueOnce({ email: 'alice@example.com' });
 
       const answer = await updateFromDraft('m1', draft);
-      expect(answer).toEqual({ ok: true, notice: expect.stringContaining('terminée') });
+      expect(answer).toEqual({ ok: true, skipped: true, notice: expect.stringContaining('terminée') });
       expect(mocks.updateMeeting).not.toHaveBeenCalled();
     });
 
@@ -570,10 +572,17 @@ describe('service', () => {
       mocks.getMeeting.mockResolvedValue(mine);
       expect(await updateFromDraft('m1', draft, undefined, 'fr', undefined, '2026-12-11T09:00:00.000Z')).toEqual({
         ok: true,
+        skipped: true,
+        reason: 'mismatch',
         notice: fr.update.mismatch,
       });
       // Nothing known of the event's start: nothing goes either.
-      expect(await updateFromDraft('m1', draft, undefined, 'fr')).toEqual({ ok: true, notice: fr.update.mismatch });
+      expect(await updateFromDraft('m1', draft, undefined, 'fr')).toEqual({
+        ok: true,
+        skipped: true,
+        reason: 'mismatch',
+        notice: fr.update.mismatch,
+      });
       expect(mocks.updateMeeting).not.toHaveBeenCalled();
     });
 
@@ -627,7 +636,7 @@ describe('service', () => {
 
       it('says why a running meeting stays', async () => {
         mocks.getMeeting.mockResolvedValueOnce({ ...own, state: 'STARTED' });
-        expect(await deleteForDeletedEvent('m1')).toEqual({ ok: true, deleted: false, notice: expect.stringContaining('en cours') });
+        expect(await deleteForDeletedEvent('m1')).toEqual({ ok: true, deleted: false, notice: expect.stringContaining('déjà commencé') });
         expect(mocks.deleteMeeting).not.toHaveBeenCalled();
       });
 
@@ -636,7 +645,7 @@ describe('service', () => {
         expect(await deleteForDeletedEvent('m1', undefined, 'en-GB')).toEqual({
           ok: true,
           deleted: false,
-          notice: 'Tixeo meeting not deleted\nIt is in progress.',
+          notice: 'Tixeo meeting not deleted\nIt has already started: Tixeo no longer lets it be deleted. The event is deleted in Proton.',
         });
         mocks.getMeeting.mockResolvedValueOnce({ ...own, state: 'STARTED' });
         expect(await deleteForDeletedEvent('m1', undefined, 'fr-CA')).toEqual({ ok: true, deleted: false, notice: fr.eventDeleted.started });
@@ -644,7 +653,7 @@ describe('service', () => {
 
       it('leaves a series alone when Proton’s choice is unknown', async () => {
         mocks.getMeeting.mockResolvedValueOnce({ ...own, recurrence: 'FREQ=DAILY;' });
-        expect(await deleteForDeletedEvent('m1')).toEqual({ ok: true, deleted: false, notice: expect.stringContaining('récurrent') });
+        expect(await deleteForDeletedEvent('m1')).toEqual({ ok: true, deleted: false, notice: expect.stringContaining('série') });
         expect(mocks.deleteMeeting).not.toHaveBeenCalled();
       });
 
@@ -823,18 +832,22 @@ describe('service', () => {
         expect(mocks.updateMeeting).toHaveBeenLastCalledWith('cloud.tixeo.com', { xsrf: 'xsrf-1' }, 'o15', expect.objectContaining({ recurrence: '' }));
         mocks.updateMeeting.mockClear();
         const answer = await updateFromDraft('m1', weekly, { scope: 'single', occurrenceStart: '2026-12-20T09:00:00.000Z' });
-        expect(answer).toEqual({ ok: true, notice: expect.stringContaining('introuvable') });
+        expect(answer).toEqual({ ok: true, skipped: true, notice: expect.stringContaining('introuvable') });
         expect(mocks.updateMeeting).not.toHaveBeenCalled();
       });
 
       it('« Tous »: refuses when an occurrence after the first to come left the series', async () => {
         mocks.listOccurrences.mockResolvedValue([occurrence('o15', '2026-12-15T09:00:00.000Z'), occurrence('o17', '2026-12-17T09:00:00.000Z')]);
         const answer = await updateFromDraft('m1', weekly, { scope: 'all', occurrenceStart: '2026-12-16T09:00:00.000Z' });
-        expect(answer).toEqual({ ok: true, notice: UPDATE_NOTICES.notWhole });
+        expect(answer).toEqual({ ok: true, skipped: true, notice: UPDATE_NOTICES.notWhole });
         expect(mocks.updateMeeting).not.toHaveBeenCalled();
         // The same refusal, asked in English.
         const recurring = { scope: 'all', occurrenceStart: '2026-12-16T09:00:00.000Z' } as const;
-        expect(await updateFromDraft('m1', weekly, recurring, 'en')).toEqual({ ok: true, notice: en.update.notWhole });
+        expect(await updateFromDraft('m1', weekly, recurring, 'en')).toEqual({
+          ok: true,
+          skipped: true,
+          notice: en.update.notWhole,
+        });
       });
 
       it('« Tous »: refuses on an endless series whose listed tail ends soon (split off)', async () => {
@@ -843,7 +856,7 @@ describe('service', () => {
           recurrence: 'FREQ=DAILY;',
         }));
         const answer = await updateFromDraft('m1', weekly, { scope: 'all', occurrenceStart: '2026-12-16T09:00:00.000Z' });
-        expect(answer).toEqual({ ok: true, notice: UPDATE_NOTICES.notWhole });
+        expect(answer).toEqual({ ok: true, skipped: true, notice: UPDATE_NOTICES.notWhole });
         expect(mocks.updateMeeting).not.toHaveBeenCalled();
       });
 
@@ -854,11 +867,13 @@ describe('service', () => {
         }));
         expect(await updateFromDraft('m1', weekly, { scope: 'all', occurrenceStart: '2026-12-16T09:00:00.000Z' })).toEqual({
           ok: true,
+          skipped: true,
           notice: UPDATE_NOTICES.notWhole,
         });
         mocks.getMeeting.mockRejectedValue(new ApiError({ kind: 'not-found', status: 404, endpoint: '/meetings/m1' }));
         expect(await updateFromDraft('m1', weekly, { scope: 'all', occurrenceStart: '2026-12-16T09:00:00.000Z' })).toEqual({
           ok: true,
+          skipped: true,
           notice: UPDATE_NOTICES.notWhole,
         });
         expect(mocks.updateMeeting).not.toHaveBeenCalled();
@@ -869,7 +884,7 @@ describe('service', () => {
         // event carrying its link repeats on other days.
         it('« Tous » sends nothing for an occurrence the series does not have', async () => {
           const answer = await updateFromDraft('m1', weekly, { scope: 'all', occurrenceStart: '2026-12-22T09:00:00.000Z' });
-          expect(answer).toEqual({ ok: true, notice: UPDATE_NOTICES.mismatch });
+          expect(answer).toEqual({ ok: true, skipped: true, reason: 'mismatch', notice: UPDATE_NOTICES.mismatch });
           expect(mocks.updateMeeting).not.toHaveBeenCalled();
         });
 
@@ -972,7 +987,7 @@ describe('service', () => {
         it('says so, without a PATCH, when the count ends before the occurrence', async () => {
           const three = { ...fiveFrom17, recurrenceCount: 3 };
           const answer = await updateFromDraft('m1', three, { scope: 'future', occurrenceStart: '2026-12-17T08:00:00.000Z' });
-          expect(answer).toEqual({ ok: true, notice: UPDATE_NOTICES.countExhausted });
+          expect(answer).toEqual({ ok: true, skipped: true, notice: UPDATE_NOTICES.countExhausted });
           expect(mocks.updateMeeting).not.toHaveBeenCalled();
         });
 
@@ -1187,6 +1202,7 @@ describe('service', () => {
         everything.push(row('other', '2026-12-18T10:00:00.000Z', ''));
         expect(await updateFromDraft('a38d', weekly, { scope: 'future', occurrenceStart: '2026-12-18T10:00:00.000Z' })).toEqual({
           ok: true,
+          skipped: true,
           notice: UPDATE_NOTICES.ambiguous,
         });
         expect(await deleteForDeletedEvent('a38d', { scope: 'single', occurrenceStart: '2026-12-18T10:00:00.000Z' })).toEqual({
@@ -1203,6 +1219,7 @@ describe('service', () => {
         everything = everything.filter(({ id }) => id !== '6b09');
         expect(await updateFromDraft('a38d', weekly, { scope: 'future', occurrenceStart: '2026-12-18T10:00:00.000Z' })).toEqual({
           ok: true,
+          skipped: true,
           notice: UPDATE_NOTICES.ambiguous,
         });
         expect(mocks.updateMeeting).not.toHaveBeenCalled();
@@ -1210,7 +1227,7 @@ describe('service', () => {
 
       it('says « introuvable » when nothing of the user’s starts then', async () => {
         const answer = await updateFromDraft('a38d', weekly, { scope: 'single', occurrenceStart: '2026-12-22T10:00:00.000Z' });
-        expect(answer).toEqual({ ok: true, notice: UPDATE_NOTICES.notFound });
+        expect(answer).toEqual({ ok: true, skipped: true, notice: UPDATE_NOTICES.notFound });
         expect(await deleteForDeletedEvent('a38d', { scope: 'single', occurrenceStart: '2026-12-22T10:00:00.000Z' })).toEqual({
           ok: true,
           deleted: false,
@@ -1337,6 +1354,7 @@ describe('service', () => {
         ok: false,
         reason: 'error',
         message: fr.service.noLink,
+        retryable: true,
       });
     });
 
@@ -1358,6 +1376,7 @@ describe('service', () => {
           ok: false,
           reason: 'error',
           message: fr.service.noLink,
+          retryable: true,
         });
       }
 
@@ -1377,6 +1396,7 @@ describe('service', () => {
           ok: false,
           reason: 'error',
           message: fr.service.unexpectedResponse,
+          retryable: true,
         });
       }
     });
@@ -1419,6 +1439,7 @@ describe('service', () => {
         await updateFromDraft('m1', draft, { scope: 'single', occurrenceStart: draft.startDate }, 'fr', 'cloud.tixeo.com'),
       ).toEqual({
         ok: true,
+        skipped: true,
         notice: UPDATE_NOTICES.notFound,
       });
 

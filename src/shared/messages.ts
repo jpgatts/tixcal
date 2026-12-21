@@ -278,6 +278,10 @@ export type Failure = {
    * server's words. Those go to the console where the failure is made.
    */
   readonly message: string;
+  /** True when trying the same call again may succeed (network, server outage, worker hiccup). */
+  readonly retryable?: boolean;
+  /** True when the extension was reloaded under an open page: reloading the page fixes it. */
+  readonly reload?: boolean;
 };
 
 export type Response<T> = ({ readonly ok: true } & T) | Failure;
@@ -295,14 +299,17 @@ export interface ResponseMap {
   protonHealth: Response<{ failing: { id: ProbeId; since: string }[] }>;
   saveOptions: Response<object>;
   createMeeting: Response<{ meeting: CreatedMeeting }>;
-  /** `notice`: the update went through, but Tixeo kept some fields as they were. */
-  updateMeeting: Response<{ notice?: string }>;
+  /**
+   * `notice`: the update was skipped or partly applied. `skipped` is true when
+   * nothing was changed in Tixeo; `reason: 'mismatch'` marks a start-time mismatch.
+   */
+  updateMeeting: Response<{ notice?: string; skipped?: boolean; reason?: 'mismatch' }>;
   deleteMeeting: Response<object>;
   /** `deleted` false: left alone on purpose; `notice` says why when it matters. */
   eventDeleted: Response<{ deleted: boolean; notice?: string }>;
   openSignIn: Response<object>;
   openCalendar: Response<object>;
-  calendarTab: Response<{ tab: CalendarTab }>;
+  calendarTab: Response<{ tab: CalendarTab; lang?: string }>;
   reloadCalendar: Response<object>;
   activity: Response<{ entries: ActivityEntry[] }>;
   injectBridge: Response<object>;

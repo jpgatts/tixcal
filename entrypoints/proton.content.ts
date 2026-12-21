@@ -2,9 +2,11 @@ import { browser } from 'wxt/browser';
 import { runChecks, stopChecks } from '@/src/proton/content/checks';
 import { forgetDeletion, syncDeletionPrompt } from '@/src/proton/content/deletion';
 import { clearClosingTimer, followEditor, onPagehide } from '@/src/proton/content/follow';
+import { forgetGridDrag, onGridMousedown, onGridMousemove, onGridMouseup, syncGridDrag } from '@/src/proton/content/grid-drag';
 import { onClick, onKeydown, onSubmit } from '@/src/proton/content/input';
 import { refreshJoin, removeJoin } from '@/src/proton/content/join';
 import { bindLifecycle } from '@/src/proton/content/lifecycle';
+import { clearAllMismatched } from '@/src/proton/content/meeting-calls';
 import { injectMenuItem, refreshAccounts, removeMenuItems } from '@/src/proton/content/menu';
 import { cancelSavedChecks } from '@/src/proton/content/saved-check';
 import { forgetResume, onReturn } from '@/src/proton/content/sign-in';
@@ -49,6 +51,7 @@ export default defineContentScript({
         rafId = undefined;
         if (ctx.isInvalid) return;
         syncDeletionPrompt();
+        syncGridDrag();
         injectMenuItem();
         followEditor();
         refreshJoin();
@@ -92,9 +95,13 @@ export default defineContentScript({
       repositionToast();
       refreshJoin();
     };
-    const handlePing = (message: unknown, _sender: unknown, sendResponse: (answer: { ok: true }) => void): undefined => {
+    const handlePing = (
+      message: unknown,
+      _sender: unknown,
+      sendResponse: (answer: { ok: true; lang?: string }) => void,
+    ): undefined => {
       if (ctx.isInvalid) return undefined;
-      if (isPing(message)) sendResponse({ ok: true });
+      if (isPing(message)) sendResponse({ ok: true, lang: documentLang() });
       // The keyboard shortcut, through the background.
       else if (isFocusMessage(message)) focusToast();
       return undefined;
@@ -103,6 +110,9 @@ export default defineContentScript({
     document.addEventListener('submit', onSubmit, true);
     document.addEventListener('click', onClick, true);
     document.addEventListener('keydown', onKeydown, true);
+    document.addEventListener('mousedown', onGridMousedown, true);
+    document.addEventListener('mousemove', onGridMousemove, true);
+    document.addEventListener('mouseup', onGridMouseup, true);
     window.addEventListener('pagehide', onPagehide);
     window.addEventListener('resize', onResize);
     // Back from the Tixeo web client's tab, perhaps signed in.
@@ -122,11 +132,16 @@ export default defineContentScript({
       clearClosingTimer();
       cancelSavedChecks();
       forgetDeletion();
+      forgetGridDrag();
+      clearAllMismatched();
       disposeToast();
       disposeBridge();
       document.removeEventListener('submit', onSubmit, true);
       document.removeEventListener('click', onClick, true);
       document.removeEventListener('keydown', onKeydown, true);
+      document.removeEventListener('mousedown', onGridMousedown, true);
+      document.removeEventListener('mousemove', onGridMousemove, true);
+      document.removeEventListener('mouseup', onGridMouseup, true);
       window.removeEventListener('pagehide', onPagehide);
       window.removeEventListener('resize', onResize);
       document.removeEventListener('visibilitychange', onReturn);

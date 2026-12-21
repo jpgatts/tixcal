@@ -11,7 +11,7 @@ import {
   rememberWebSession,
   type WebSession,
 } from './client';
-import { messageFor, technicalDetail } from './error-message';
+import { isRetryableError, messageFor, technicalDetail } from './error-message';
 import { isSupportedVersion, MIN_VERSION, parseVersion } from './version';
 import { webSession } from './web-session';
 
@@ -46,16 +46,16 @@ export function signedOut(texts: Messages): Failure {
  * message) is never shown: it goes to the worker's console, where an
  * integration failure is investigated.
  */
-export function failure(message: string, technical?: string): Failure {
+export function failure(message: string, technical?: string, retryable = false): Failure {
   if (technical !== undefined && technical !== '') console.warn(`[tixeo] ${message} — ${technical}`);
-  return { ok: false, reason: 'error', message };
+  return { ok: false, reason: 'error', message, ...(retryable ? { retryable: true } : {}) };
 }
 
 export function failureFor(error: unknown, texts: Messages): Failure {
   if (!(error instanceof ApiError)) {
-    return failure(texts.service.unexpected, error instanceof Error ? error.message : String(error));
+    return failure(texts.service.unexpected, error instanceof Error ? error.message : String(error), true);
   }
-  return failure(messageFor(error, texts.service), technicalDetail(error));
+  return failure(messageFor(error, texts.service), technicalDetail(error), isRetryableError(error));
 }
 
 export function cachedVersion(server: string): string | undefined {

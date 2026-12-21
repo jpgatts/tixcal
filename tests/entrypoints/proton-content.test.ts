@@ -168,10 +168,10 @@ describe('proton.content integration against real Proton HTML captures', () => {
     expect(bridgeCall?.type === 'injectBridge' ? bridgeCall.token : '').toMatch(/^[0-9a-f]{32}$/);
     expect(activeBridge?.signal.aborted).toBe(false);
 
-    // Ping succeeds while alive.
+    // Ping succeeds while alive and reports Proton's language.
     const reply = vi.fn();
     env.state.onMessage?.({ type: 'ping' }, {}, reply);
-    expect(reply).toHaveBeenCalledWith({ ok: true });
+    expect(reply).toHaveBeenCalledWith({ ok: true, lang: 'fr' });
 
     // Open real Proton editor + conference menu -> menu item is injected.
     document.body.innerHTML = CREATE_EDITOR_HTML + CONFERENCE_MENU_HTML;

@@ -31,7 +31,16 @@ import type { MeetingDraft } from '@/src/shared/messages';
 import { send } from '@/src/shared/send';
 import { hasEnded } from '@/src/tixeo/meeting-request';
 import { isAlive } from './lifecycle';
-import { runDelete, runUpdate, showOrphanToast } from './meeting-calls';
+import {
+  clearMismatched,
+  errorActions,
+  formatShortDate,
+  isMismatched,
+  openTixeoActions,
+  runDelete,
+  runUpdate,
+  showOrphanToast,
+} from './meeting-calls';
 import { lang, texts } from './page';
 import { deleteUnlessSaved } from './saved-check';
 import { noteLinkServer, noteServer, serverOf } from './servers';
@@ -94,6 +103,7 @@ export function followEditor(): void {
         if (!isAlive()) return;
         if (findEditor() === null && !hasOpenDialog() && followed !== null) {
           hideToast('copy-warning');
+          hideToast('mismatch-warning');
           hideToast('added');
           dropSignIn(CHOICE_TAG);
           dispatch({ type: 'closed' });
@@ -106,6 +116,7 @@ export function followEditor(): void {
 
   if (followed !== null) {
     hideToast('copy-warning');
+    hideToast('mismatch-warning');
     hideToast('added');
     dropSignIn(CHOICE_TAG);
     dispatch({ type: 'closed' });
@@ -116,6 +127,22 @@ export function followEditor(): void {
   const opened = open(snap);
   followed = { editor, session: opened.session, mode: snap.mode };
   for (const action of opened.actions) perform(action, followed);
+  if (snap.mode === 'edit' && snap.meetingId !== null && isMismatched(snap.meetingId)) {
+    const owner = followed;
+    const oldId = snap.meetingId;
+    showToast('warn', texts().page.mismatchWarning, {
+      tag: 'mismatch-warning',
+      actions: [
+        {
+          label: texts().page.replaceWithNew,
+          run: () => {
+            hideToast('mismatch-warning');
+            if (followed === owner) void addTixeoMeeting(serverOf(oldId), undefined, true);
+          },
+        },
+      ],
+    });
+  }
 }
 
 export function snapshot(editor: HTMLElement): Snapshot {
@@ -173,9 +200,11 @@ export function dispatch(event: SessionEvent): void {
 
 function perform(action: Action, owner: Followed): void {
   switch (action.type) {
-    case 'notice':
-      showToast('warn', action.message);
+    case 'notice': {
+      const actions = openTixeoActions(action.message, owner.session.meetingId);
+      showToast('warn', action.message, ...(actions.length > 0 ? [{ actions }] : []));
       return;
+    }
     case 'copy-warning':
       showToast('warn', texts().page.copyWarning, {
         tag: 'copy-warning',
@@ -193,7 +222,7 @@ function perform(action: Action, owner: Followed): void {
       });
       return;
     case 'update':
-      runUpdate(action.id, action.draft, action.recurring, action.expectedStart);
+      runUpdate(action.id, action.draft, action.recurring, action.expectedStart, action.changes);
       return;
     case 'delete':
       // Closed without a save seen: unless the event is in the calendar after all.
@@ -232,8 +261,11 @@ export const CHOICE_TAG = 'choice';
 
 let busy = false;
 
-/** `server`, `profileId`: the account and profile chosen in the menu; the main and default ones when absent. */
-export async function addTixeoMeeting(server?: string, profileId?: string): Promise<void> {
+/**
+ * `server`, `profileId`: the account and profile chosen in the menu; the main and default ones when absent.
+ * `replaceExisting`: true when replacing an out-of-sync meeting's block in an open edit form.
+ */
+export async function addTixeoMeeting(server?: string, profileId?: string, replaceExisting = false): Promise<void> {
   const editor = findEditor();
   closeConferenceMenu(editor);
   if (busy) return;
@@ -246,14 +278,15 @@ export async function addTixeoMeeting(server?: string, profileId?: string): Prom
   }
   // Ensure the editor is followed before reading its session or binding `asking`.
   followEditor();
-  // A copy may replace the original's block with a meeting of its own.
+  // A copy or an out-of-sync meeting may replace the previous block with a meeting of its own.
   // An existing event whose block was removed manually also swaps its old URL in Location.
   const replacingCopy = followed?.editor === editor ? followed.session.copiedFrom : null;
   const previousId =
     followed?.editor === editor
       ? (followed.session.copiedFrom ?? followed.session.meetingId)
       : null;
-  if (replacingCopy === null && hasMeetingBlock(value(editor, SELECTORS.description))) {
+  const replacingBlock = replacingCopy !== null || (replaceExisting && previousId !== null);
+  if (!replacingBlock && hasMeetingBlock(value(editor, SELECTORS.description))) {
     showToast('warn', page.alreadyAdded);
     return;
   }
@@ -285,19 +318,20 @@ export async function addTixeoMeeting(server?: string, profileId?: string): Prom
     );
     if (!isAlive()) return;
     if (!answer.ok) {
+      const retryCreate = () => {
+        if (asking === null || followed !== asking || findEditor() === null) hideToast();
+        else void addTixeoMeeting(server, profileId, replaceExisting);
+      };
       if (answer.reason === 'signed-out') {
         // Once signed in: the same choice again, only if this exact editor opening is still active.
-        askSignIn(
-          server,
-          page.signIn.create,
-          () => {
-            if (asking === null || followed !== asking || findEditor() === null) hideToast();
-            else void addTixeoMeeting(server, profileId);
-          },
-          CHOICE_TAG,
-        );
+        askSignIn(server, page.signIn.create, retryCreate, CHOICE_TAG, 'create');
       } else {
-        showToast('error', page.notCreated, { detail: answer.message, tag: CHOICE_TAG });
+        const actions = errorActions(answer, { label: protonMessagesFor(pageLang).common.retry, run: retryCreate });
+        showToast('error', page.notCreated, {
+          detail: answer.message,
+          tag: CHOICE_TAG,
+          ...(actions.length > 0 ? { actions } : {}),
+        });
       }
       return;
     }
@@ -331,7 +365,7 @@ export async function addTixeoMeeting(server?: string, profileId?: string): Prom
       followEditor();
       const description = value(current, SELECTORS.description);
       const nextDescription = withMeetingBlock(
-        replacingCopy === null ? description : withoutMeetingBlock(description),
+        replacingBlock ? withoutMeetingBlock(description) : description,
         meeting,
         pageLang,
       );
@@ -355,16 +389,18 @@ export async function addTixeoMeeting(server?: string, profileId?: string): Prom
       showOrphanToast(page.blockNotWritten, meeting.url, meeting.id);
       return;
     }
+    if (previousId !== null && replaceExisting) clearMismatched(previousId);
     if (meeting.id !== undefined && followed?.editor === current) {
       dispatch({ type: 'created', meetingId: meeting.id.toLowerCase(), draft });
     }
     const created = meeting.id?.toLowerCase();
+    const shortDate = formatShortDate(draft.startDate, draft.timeZone, pageLang);
     showToast(
       'success',
       recurrence.kind === 'rule'
         ? page.addedRecurring
         : recurrence.kind === 'unsupported'
-          ? page.addedOnce(recurrence.why)
+          ? page.addedOnce(recurrence.why, shortDate)
           : page.added,
       // Gone with the editor: a saved event's meeting is no longer taken back from here.
       { tag: 'added', ...(created === undefined ? {} : { actions: [{ label: page.undo, run: () => undoMeeting(created) }] }) },

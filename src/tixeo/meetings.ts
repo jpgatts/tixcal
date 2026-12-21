@@ -64,13 +64,17 @@ export async function createFromDraft(
   const meeting = outcome.value;
   const url = validMeetingUrl(meeting.url, server);
   if (url === null) {
-    return failure(texts.service.noLink, meeting.id === undefined ? 'invalid url' : `invalid url for meeting ${String(meeting.id)}`);
+    return failure(
+      texts.service.noLink,
+      meeting.id === undefined ? 'invalid url' : `invalid url for meeting ${String(meeting.id)}`,
+      true,
+    );
   }
   const id = validMeetingIdField(meeting.id);
   const pinCode = validMeetingTextField(meeting.pinCode);
   const shortId = validMeetingTextField(meeting.shortId);
   if (id === null || pinCode === null || shortId === null) {
-    return failure(texts.service.unexpectedResponse, 'malformed meeting fields');
+    return failure(texts.service.unexpectedResponse, 'malformed meeting fields', true);
   }
   return {
     ok: true,
@@ -143,95 +147,99 @@ export async function updateFromDraft(
   lang?: string,
   chosen?: string,
   expectedStart?: string,
-): Promise<{ ok: true; notice?: string } | Failure> {
+): Promise<{ ok: true; notice?: string; skipped?: boolean; reason?: 'mismatch' } | Failure> {
   const language = languageOf(lang);
   const texts = messagesFor(language);
   const notices = texts.update;
   const server = chosen ?? (await currentServer());
-  const outcome = await withSession(server, texts, async (session): Promise<{ ok: true; notice?: string } | Failure> => {
-    // A single event: the meeting must start when the event did (bound by time,
-    // see below). A series is found by the occurrence's start already.
-    if (recurring === undefined) return patchMeeting(server, session, id, draft, { bindTo: expectedStart ?? null }, language);
-    const self = (await getMe(server, session)).email?.trim().toLowerCase();
-    const located = await locateSeries(server, session, id, recurring.occurrenceStart, self);
-    if (located.kind === 'ambiguous') return { ok: true, notice: notices.ambiguous };
-    if (located.kind === 'detached') {
-      // A series of its own, with nothing after it that we know of: whatever
-      // the scope, that occurrence alone, left detached.
-      const alone = occurrenceToUpdate([located.occurrence], 'single', located.occurrence.startDateTime ?? '', Date.now());
-      if (alone.kind === 'started') return { ok: true, notice: notices.started };
-      if (alone.kind !== 'update') return { ok: true, notice: notices.notFound };
-      return patchMeeting(server, session, alone.id, draft, { recurrence: '', updateAllAfter: false }, language);
-    }
-    const { head, listed } = located;
-    const mine = listed.filter((occurrence) => sameEmail(occurrence.creatorEmail, self));
-    const target = occurrenceToUpdate(mine, recurring.scope, recurring.occurrenceStart, Date.now());
-    if (target.kind === 'started') return { ok: true, notice: notices.started };
-    if (target.kind !== 'update') return { ok: true, notice: notices.notFound };
-    // The series meeting (its first occurrence), read once when needed: null when gone.
-    const counting = recurring.scope !== 'single' && draft.recurrence !== undefined && draft.recurrenceCount !== undefined;
-    const series = recurring.scope === 'all' || counting ? await seriesMeeting(server, session, head) : null;
-    // "All events" changes the series from its first occurrence to
-    // come, whichever one the editor opened on: that one must still be an
-    // occurrence of the series, or the link came from elsewhere (see
-    // hasOccurrenceAt). The other choices found it by its start already.
-    if (
-      recurring.scope === 'all' &&
-      !listsStart(mine, recurring.occurrenceStart) &&
-      (series === null || !ruleMakes(series, recurring.occurrenceStart))
-    ) {
-      return { ok: true, notice: notices.mismatch };
-    }
-    // "All events" would erase in Tixeo what Proton keeps apart
-    // (see seriesIntactFrom): only on a series still whole from there on.
-    if (recurring.scope === 'all' && (series === null || !seriesIntactFrom(series, listed, target.start, Date.now()))) {
-      return { ok: true, notice: notices.notWhole };
-    }
-    if (!Number.isFinite(Date.parse(draft.startDate))) {
-      return failure(texts.draft.unreadable, 'invalid startDate');
-    }
-    // "All events" from a later occurrence moves the series by
-    // what the user moved that occurrence by, in wall-clock days and time so
-    // crossing a DST boundary never shifts the series by an hour.
-    const shift = wallShift(recurring.occurrenceStart, draft.startDate, draft.timeZone);
-    let startDate = draft.startDate;
-    if (recurring.scope === 'all') {
-      const shifted = shift === null ? null : applyWallShift(Date.parse(target.start), shift, draft.timeZone);
-      if (shifted === null) return failure(texts.draft.unreadable, 'unreadable shifted startDate');
-      startDate = new Date(shifted).toISOString();
-    }
-    // No rule: the event stopped repeating.
-    let recurrence = draft.recurrence ?? '';
-    if (counting && draft.recurrence !== undefined && draft.recurrenceCount !== undefined) {
-      const counted = recountedRule(
-        draft.recurrence,
-        draft.recurrenceCount,
-        series,
-        listed,
-        shift,
-        startDate,
-        draft.timeZone,
+  const outcome = await withSession(
+    server,
+    texts,
+    async (session): Promise<{ ok: true; notice?: string; skipped?: boolean; reason?: 'mismatch' } | Failure> => {
+      // A single event: the meeting must start when the event did (bound by time,
+      // see below). A series is found by the occurrence's start already.
+      if (recurring === undefined) return patchMeeting(server, session, id, draft, { bindTo: expectedStart ?? null }, language);
+      const self = (await getMe(server, session)).email?.trim().toLowerCase();
+      const located = await locateSeries(server, session, id, recurring.occurrenceStart, self);
+      if (located.kind === 'ambiguous') return { ok: true, skipped: true, notice: notices.ambiguous };
+      if (located.kind === 'detached') {
+        // A series of its own, with nothing after it that we know of: whatever
+        // the scope, that occurrence alone, left detached.
+        const alone = occurrenceToUpdate([located.occurrence], 'single', located.occurrence.startDateTime ?? '', Date.now());
+        if (alone.kind === 'started') return { ok: true, skipped: true, notice: notices.started };
+        if (alone.kind !== 'update') return { ok: true, skipped: true, notice: notices.notFound };
+        return patchMeeting(server, session, alone.id, draft, { recurrence: '', updateAllAfter: false }, language);
+      }
+      const { head, listed } = located;
+      const mine = listed.filter((occurrence) => sameEmail(occurrence.creatorEmail, self));
+      const target = occurrenceToUpdate(mine, recurring.scope, recurring.occurrenceStart, Date.now());
+      if (target.kind === 'started') return { ok: true, skipped: true, notice: notices.started };
+      if (target.kind !== 'update') return { ok: true, skipped: true, notice: notices.notFound };
+      // The series meeting (its first occurrence), read once when needed: null when gone.
+      const counting = recurring.scope !== 'single' && draft.recurrence !== undefined && draft.recurrenceCount !== undefined;
+      const series = recurring.scope === 'all' || counting ? await seriesMeeting(server, session, head) : null;
+      // "All events" changes the series from its first occurrence to
+      // come, whichever one the editor opened on: that one must still be an
+      // occurrence of the series, or the link came from elsewhere (see
+      // hasOccurrenceAt). The other choices found it by its start already.
+      if (
+        recurring.scope === 'all' &&
+        !listsStart(mine, recurring.occurrenceStart) &&
+        (series === null || !ruleMakes(series, recurring.occurrenceStart))
+      ) {
+        return { ok: true, skipped: true, reason: 'mismatch', notice: notices.mismatch };
+      }
+      // "All events" would erase in Tixeo what Proton keeps apart
+      // (see seriesIntactFrom): only on a series still whole from there on.
+      if (recurring.scope === 'all' && (series === null || !seriesIntactFrom(series, listed, target.start, Date.now()))) {
+        return { ok: true, skipped: true, notice: notices.notWhole };
+      }
+      if (!Number.isFinite(Date.parse(draft.startDate))) {
+        return failure(texts.draft.unreadable, 'invalid startDate');
+      }
+      // "All events" from a later occurrence moves the series by
+      // what the user moved that occurrence by, in wall-clock days and time so
+      // crossing a DST boundary never shifts the series by an hour.
+      const shift = wallShift(recurring.occurrenceStart, draft.startDate, draft.timeZone);
+      let startDate = draft.startDate;
+      if (recurring.scope === 'all') {
+        const shifted = shift === null ? null : applyWallShift(Date.parse(target.start), shift, draft.timeZone);
+        if (shifted === null) return failure(texts.draft.unreadable, 'unreadable shifted startDate');
+        startDate = new Date(shifted).toISOString();
+      }
+      // No rule: the event stopped repeating.
+      let recurrence = draft.recurrence ?? '';
+      if (counting && draft.recurrence !== undefined && draft.recurrenceCount !== undefined) {
+        const counted = recountedRule(
+          draft.recurrence,
+          draft.recurrenceCount,
+          series,
+          listed,
+          shift,
+          startDate,
+          draft.timeZone,
+        );
+        if (counted?.kind === 'exhausted') return { ok: true, skipped: true, notice: notices.countExhausted };
+        // Unreadable (not a rule fromProton writes): the editor's own count.
+        if (counted !== null) recurrence = counted.rrule;
+      }
+      const patched = await patchMeeting(
+        server,
+        session,
+        target.id,
+        draft,
+        { startDate, recurrence, updateAllAfter: recurring.scope !== 'single' },
+        language,
       );
-      if (counted?.kind === 'exhausted') return { ok: true, notice: notices.countExhausted };
-      // Unreadable (not a rule fromProton writes): the editor's own count.
-      if (counted !== null) recurrence = counted.rrule;
-    }
-    const patched = await patchMeeting(
-      server,
-      session,
-      target.id,
-      draft,
-      { startDate, recurrence, updateAllAfter: recurring.scope !== 'single' },
-      language,
-    );
-    // "This and following events" splits a new Tixeo series headed by `target.id`
-    // while Proton's events keep the original `id` link: remember the split head so it
-    // can still be found once `target.id` passes into the past.
-    if (patched.ok && recurring.scope === 'future' && target.id !== id) {
-      rememberSplitHead(server, id, target.id);
-    }
-    return patched;
-  });
+      // "This and following events" splits a new Tixeo series headed by `target.id`
+      // while Proton's events keep the original `id` link: remember the split head so it
+      // can still be found once `target.id` passes into the past.
+      if (patched.ok && recurring.scope === 'future' && target.id !== id) {
+        rememberSplitHead(server, id, target.id);
+      }
+      return patched;
+    },
+  );
   return outcome.ok ? outcome.value : outcome;
 }
 
@@ -321,7 +329,7 @@ async function patchMeeting(
     bindTo?: string | null;
   },
   lang: string,
-): Promise<{ ok: true; notice?: string } | Failure> {
+): Promise<{ ok: true; notice?: string; skipped?: boolean; reason?: 'mismatch' } | Failure> {
   const texts = messagesFor(lang);
   const [meeting, me] = await Promise.all([getMeeting(server, session, id), getMe(server, session)]);
   // The id comes from text anyone can write (an invitation's description):
@@ -333,12 +341,12 @@ async function patchMeeting(
   }
   // Tixeo does not edit a meeting that is over: say so rather than send a
   // PATCH that would fail or be silently ignored.
-  if (meetingIsOver(meeting, Date.now())) return { ok: true, notice: texts.update.over };
+  if (meetingIsOver(meeting, Date.now())) return { ok: true, skipped: true, notice: texts.update.over };
   // Being the user's is not enough: a link copied into another event (by the
   // user, or by whoever wrote an invitation) would move this meeting. It must
   // start when the event did.
   if (overrides.bindTo !== undefined && !sameStart(meeting.startDate, overrides.bindTo)) {
-    return { ok: true, notice: texts.update.mismatch };
+    return { ok: true, skipped: true, reason: 'mismatch', notice: texts.update.mismatch };
   }
   // Keep organizersEmails and attendeesEmails disjoint: co-organizers are
   // preserved in organizersEmails by toUpdateRequest.

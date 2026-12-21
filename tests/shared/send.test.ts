@@ -13,7 +13,12 @@ vi.mock('wxt/browser', () => ({
 import { fr } from '../../src/shared/i18n';
 import { send } from '../../src/shared/send';
 
-const reloaded = { ok: false, reason: 'error', message: 'L’extension a été rechargée : rechargez la page Proton Calendar.' };
+const reloaded = {
+  ok: false,
+  reason: 'error',
+  message: 'TixCal a été rechargé\u00a0: rechargez la page Proton Calendar.',
+  reload: true,
+};
 
 describe('send', () => {
   beforeEach(() => {
@@ -38,7 +43,7 @@ describe('send', () => {
     runtime.value = { id: 'x', sendMessage: vi.fn().mockResolvedValue({ ok: true }) };
     expect(await send({ type: 'openSignIn' }, 'fr')).toEqual({ ok: true });
     runtime.value = { id: 'x', sendMessage: vi.fn().mockRejectedValue(new Error('boom')) };
-    expect(await send({ type: 'accounts' }, 'fr')).toEqual({ ok: false, reason: 'error', message: fr.send.noAnswer });
+    expect(await send({ type: 'accounts' }, 'fr')).toEqual({ ok: false, reason: 'error', message: fr.send.noAnswer, retryable: true });
   });
 
   it('tells the background the sender’s language', async () => {
@@ -52,7 +57,8 @@ describe('send', () => {
     expect(await send({ type: 'accounts' }, 'en')).toEqual({
       ok: false,
       reason: 'error',
-      message: 'The extension was reloaded: reload the Proton Calendar page.',
+      message: 'TixCal was reloaded: reload the Proton Calendar page.',
+      reload: true,
     });
   });
 
@@ -64,6 +70,7 @@ describe('send', () => {
         ok: false,
         reason: 'error',
         message: fr.send.noAnswer,
+        retryable: true,
       });
     }
     const validFailure = { ok: false, reason: 'error', message: 'nope' };
@@ -81,12 +88,14 @@ describe('send', () => {
           ok: false,
           reason: 'error',
           message: fr.send.reloadedPage,
+          reload: true,
         });
         runtime.value = { id: 'x', sendMessage: vi.fn().mockRejectedValue(new Error('Extension context invalidated.')) };
         expect(await send({ type: 'accounts' }, 'en')).toEqual({
           ok: false,
           reason: 'error',
-          message: 'The extension was reloaded: reload this page.',
+          message: 'TixCal was reloaded: reload this page.',
+          reload: true,
         });
       }
     } finally {

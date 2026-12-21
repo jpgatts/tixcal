@@ -88,6 +88,8 @@ let checking = false;
 let recheck = false;
 /** The servers shown, for duplicate-server checks. */
 let shownServers: string[] = [];
+/** Servers for which the user clicked Sign in and we are now waiting for their session. */
+const waitingServers = new Set<string>();
 
 function showError(message: string): void {
   errorBox.textContent = message;
@@ -98,17 +100,44 @@ const ICON_CHECK = 'M3.5 8.5l3 3 6-7';
 const ICON_ALERT = 'M8 3.5v5.5M8 12.5v.01';
 const ICON_OUT = 'M6.5 3.5h-3v9h9v-3M9.5 3h3.5v3.5M13 3L7.5 8.5';
 
-/** One account's line: who is signed in, or the button to sign in and the wait for it. */
+/** One account's line: who is signed in, or the button to sign in and its state. */
 function sessionLine(account: AccountStatus, several: boolean): HTMLLIElement {
   const server = account.server ?? '';
+  if (account.signedIn) waitingServers.delete(server);
+  const waiting = !account.signedIn && account.error === undefined && waitingServers.has(server);
   const line = el('li', 'session-line');
-  line.dataset.state = account.signedIn ? 'signed-in' : account.error !== undefined ? 'failed' : 'signed-out';
+  line.dataset.state = account.signedIn
+    ? 'signed-in'
+    : account.error !== undefined
+      ? 'failed'
+      : waiting
+        ? 'waiting'
+        : 'signed-out';
+
+  const icon = el('span', 'session-icon');
+  if (account.signedIn) icon.append(strokeIcon(ICON_CHECK, 10, 2.6));
+  else if (account.error !== undefined) icon.append(strokeIcon(ICON_ALERT, 10, 2.6));
+
+  const who = el(
+    'span',
+    'session-who',
+    account.signedIn
+      ? (() => {
+          const name = account.fullName?.trim() || account.username?.trim() || '';
+          return name === '' ? texts.signedIn : texts.signedInAs(name);
+        })()
+      : (account.error ?? (waiting ? texts.waiting : texts.signedOut)),
+  );
 
   if (!account.signedIn && account.error === undefined) {
     const button = el('button', 'btn primary');
     button.type = 'button';
-    button.append(document.createTextNode(texts.signIn), strokeIcon(ICON_OUT, 13));
+    const label = several && server !== '' ? texts.signInServer(server) : texts.signIn;
+    button.append(document.createTextNode(label), strokeIcon(ICON_OUT, 13));
     button.addEventListener('click', () => {
+      waitingServers.add(server);
+      line.dataset.state = 'waiting';
+      who.textContent = texts.waiting;
       void send({ type: 'openSignIn', server }, LANG).then((answer) => {
         if (!answer.ok) showError(answer.message);
       });
@@ -116,20 +145,14 @@ function sessionLine(account: AccountStatus, several: boolean): HTMLLIElement {
     line.append(button);
   }
 
-  const icon = el('span', 'session-icon');
-  if (account.signedIn) icon.append(strokeIcon(ICON_CHECK, 10, 2.6));
-  else if (account.error !== undefined) icon.append(strokeIcon(ICON_ALERT, 10, 2.6));
-
   const text = el('span', 'session-text');
   const meta: string[] = [];
   if (account.signedIn) {
     const name = account.fullName?.trim() || account.username?.trim() || '';
     const email = account.username?.trim() ?? '';
-    text.append(el('span', 'session-who', name === '' ? texts.signedIn : texts.signedInAs(name)));
     if (email !== '' && email !== name) meta.push(email);
-  } else {
-    text.append(el('span', 'session-who', account.error ?? texts.waiting));
   }
+  text.append(who);
   if (several) meta.push(server);
   if (meta.length > 0) text.append(el('span', 'session-meta', meta.join(' · ')));
 

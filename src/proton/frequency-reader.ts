@@ -9,6 +9,8 @@ import {
   BRIDGE_CHOICE_ANSWER,
   BRIDGE_CHOICE_REQUEST,
   BRIDGE_DISPOSE,
+  BRIDGE_GRID_EVENT_ANSWER,
+  BRIDGE_GRID_EVENT_REQUEST,
   BRIDGE_JOIN_ANSWER,
   BRIDGE_JOIN_REQUEST,
   BRIDGE_REQUEST,
@@ -25,8 +27,10 @@ import {
   findEventRole,
   findEventZones,
   findFrequencyModel,
+  findGridEvent,
   findRecurringChoice,
   findViewZone,
+  type GridEvent,
 } from './react-model';
 import type { ProtonFrequencyModel } from './recurrence';
 
@@ -110,6 +114,29 @@ export function readOwnership(element: Element): Ownership {
   const { organizer, isOrganizer } = value as { organizer?: unknown; isOrganizer?: unknown };
   if (typeof organizer !== 'boolean' || typeof isOrganizer !== 'boolean') return ownershipOf(null);
   return ownershipOf({ organizer, isOrganizer });
+}
+
+/**
+ * Full snapshot of a grid cell's event (`.calendar-eventcell` or
+ * `.calendar-dayeventcell`) from Proton's React state; null when unreadable or
+ * not yet decrypted.
+ */
+export function readGridEvent(block: Element): GridEvent | null {
+  const value = ask(block, findGridEvent, BRIDGE_GRID_EVENT_REQUEST, BRIDGE_GRID_EVENT_ANSWER);
+  if (typeof value !== 'object' || value === null) return null;
+  const record = value as Record<string, unknown>;
+  if (
+    typeof record.start !== 'number' ||
+    typeof record.end !== 'number' ||
+    typeof record.tzid !== 'string' ||
+    typeof record.isAllDay !== 'boolean' ||
+    typeof record.subject !== 'string' ||
+    typeof record.description !== 'string' ||
+    !Array.isArray(record.attendeesEmails)
+  ) {
+    return null;
+  }
+  return value as GridEvent;
 }
 
 /**

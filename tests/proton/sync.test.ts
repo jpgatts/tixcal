@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { draftChanged } from '../../src/proton/sync';
+import { changedFields, draftChanged } from '../../src/proton/sync';
 import type { MeetingDraft } from '../../src/shared/messages';
 import { meetingSubject } from '../../src/tixeo/meeting-request';
 
@@ -52,5 +52,20 @@ describe('draftChanged and recurrence', () => {
     expect(draftChanged(weekly, { ...weekly, recurrence: 'FREQ=DAILY;' })).toBe(true);
     expect(draftChanged(weekly, base)).toBe(true);
     expect(draftChanged(weekly, { ...weekly })).toBe(false);
+  });
+});
+
+describe('changedFields', () => {
+  it('lists every changed part in display order', () => {
+    expect(changedFields(base, { ...base })).toEqual([]);
+    expect(
+      changedFields(base, {
+        ...base,
+        startDate: '2026-12-10T15:00:00.000Z',
+        subject: 'Nouveau titre',
+        attendeesEmails: ['c@example.com'],
+        recurrence: 'FREQ=WEEKLY;',
+      }),
+    ).toEqual(['time', 'subject', 'attendees', 'recurrence']);
   });
 });

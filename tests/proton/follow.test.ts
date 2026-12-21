@@ -27,11 +27,15 @@ vi.mock('@/src/proton/frequency-reader', () => ({
 vi.mock('@/src/shared/send', () => ({ send: mocks.send }));
 vi.mock('@/src/proton/toast', () => ({ showToast: mocks.showToast, hideToast: mocks.hideToast }));
 vi.mock('@/src/proton/content/sign-in', () => ({ askSignIn: mocks.askSignIn, dropSignIn: mocks.dropSignIn }));
-vi.mock('@/src/proton/content/meeting-calls', () => ({
-  runUpdate: mocks.runUpdate,
-  runDelete: mocks.runDelete,
-  showOrphanToast: mocks.showOrphanToast,
-}));
+vi.mock('@/src/proton/content/meeting-calls', async (importOriginal) => {
+  const actual = await importOriginal<typeof import('../../src/proton/content/meeting-calls')>();
+  return {
+    ...actual,
+    runUpdate: mocks.runUpdate,
+    runDelete: mocks.runDelete,
+    showOrphanToast: mocks.showOrphanToast,
+  };
+});
 vi.mock('@/src/proton/content/saved-check', () => ({ deleteUnlessSaved: mocks.deleteUnlessSaved }));
 
 import {
@@ -45,6 +49,7 @@ import {
   snapshot,
 } from '../../src/proton/content/follow';
 import { bindLifecycle } from '../../src/proton/content/lifecycle';
+import { clearAllMismatched, isMismatched } from '../../src/proton/content/meeting-calls';
 import { clearTrackedServers, serverOf } from '../../src/proton/content/servers';
 import { SELECTORS } from '../../src/proton/editor';
 
@@ -81,6 +86,7 @@ function mountEditor(html: string, options: { description?: string; title?: stri
 
 beforeEach(() => {
   bindLifecycle(null);
+  clearAllMismatched();
   clearClosingTimer();
   document.body.innerHTML = '';
   onPagehide();
@@ -131,7 +137,7 @@ describe('followEditor 800ms window and session isolation', () => {
     // Reopen the same event within the 800ms window (new DOM node).
     mountEditor(EDIT_HTML, { description: BLOCK, title: 'Après' });
     followEditor();
-    expect(mocks.runUpdate).toHaveBeenCalledWith(ID, expect.objectContaining({ subject: 'Après' }), undefined, expect.any(String));
+    expect(mocks.runUpdate).toHaveBeenCalledWith(ID, expect.objectContaining({ subject: 'Après' }), undefined, expect.any(String), ['subject']);
   });
 
   it('calls dropSignIn(CHOICE_TAG) when the editor closes', () => {
@@ -265,5 +271,74 @@ describe('addTixeoMeeting and undoMeeting', () => {
     await pending;
     expect(mocks.showOrphanToast).not.toHaveBeenCalled();
     expect(followed?.session.meetingId).toBeNull();
+  });
+
+  it('offers Retry on transient creation failure and omits it on permanent errors', async () => {
+    document.documentElement.lang = 'fr';
+    mountEditor(CREATE_HTML);
+    followEditor();
+    mocks.send.mockResolvedValueOnce({ ok: false, reason: 'error', message: 'Réseau', retryable: true });
+    await addTixeoMeeting('meet.corp.example');
+    const retryToast = mocks.showToast.mock.calls.at(-1);
+    expect(retryToast?.[0]).toBe('error');
+    expect(retryToast?.[2]?.actions).toHaveLength(1);
+    expect(retryToast?.[2]?.actions?.[0]?.label).toBe('Réessayer');
+
+    mocks.send.mockResolvedValueOnce({ ok: false, reason: 'error', message: 'Licence invalide' });
+    await addTixeoMeeting('meet.corp.example');
+    const permToast = mocks.showToast.mock.calls.at(-1);
+    expect(permToast?.[0]).toBe('error');
+    expect(permToast?.[2]?.actions).toBeUndefined();
+
+    mocks.send.mockResolvedValueOnce({ ok: false, reason: 'error', message: 'Rechargée', reload: true });
+    await addTixeoMeeting('meet.corp.example');
+    const reloadToast = mocks.showToast.mock.calls.at(-1);
+    expect(reloadToast?.[0]).toBe('error');
+    expect(reloadToast?.[2]?.actions?.[0]?.label).toBe('Recharger');
+  });
+
+  it('offers « Remplacer par une nouvelle réunion » when reopening an event whose meeting previously mismatched', async () => {
+    document.documentElement.lang = 'fr';
+    const NEW_ID = 'fedcba9876543210fedcba9876543210';
+    const NEW_URL = `https://meet.corp.example/meet/meeting/join?umi=${NEW_ID}`;
+    // Mark ID as mismatched via a real runUpdate call on the original module.
+    const { runUpdate: realRunUpdate } = await vi.importActual<typeof import('../../src/proton/content/meeting-calls')>(
+      '../../src/proton/content/meeting-calls',
+    );
+    mocks.send.mockResolvedValueOnce({
+      ok: true,
+      skipped: true,
+      reason: 'mismatch',
+      notice: 'Réunion Tixeo non mise à jour\nDésynchronisée.',
+    });
+    realRunUpdate(
+      ID,
+      { subject: 'Point', startDate: '2099-12-15T09:00:00.000Z', durationMinutes: 60, timeZone: 'Europe/Paris', attendeesEmails: [] },
+      undefined,
+      '2099-12-15T09:00:00.000Z',
+    );
+    await vi.waitFor(() => {
+      expect(isMismatched(ID)).toBe(true);
+    });
+
+    const editor = mountEditor(EDIT_HTML, { description: BLOCK });
+    const location = editor.querySelector<HTMLInputElement>(SELECTORS.location) as HTMLInputElement;
+    location.value = URL;
+    followEditor();
+
+    const mismatchToast = mocks.showToast.mock.calls.find((c) => c[2]?.tag === 'mismatch-warning');
+    expect(mismatchToast).toBeDefined();
+    const replaceAction = mismatchToast?.[2]?.actions?.[0];
+    expect(replaceAction?.label).toBe('Remplacer par une nouvelle réunion');
+
+    mocks.send.mockResolvedValueOnce({ ok: true, meeting: { id: NEW_ID, url: NEW_URL, pinCode: '654321' } });
+    replaceAction?.run();
+    await vi.waitFor(() => {
+      expect(followed?.session.meetingId).toBe(NEW_ID);
+    });
+    expect(location.value).toBe(NEW_URL);
+    expect((editor.querySelector<HTMLTextAreaElement>(SELECTORS.description) as HTMLTextAreaElement).value).toContain(NEW_URL);
+    expect((editor.querySelector<HTMLTextAreaElement>(SELECTORS.description) as HTMLTextAreaElement).value).not.toContain(URL);
+    expect(isMismatched(ID)).toBe(false);
   });
 });

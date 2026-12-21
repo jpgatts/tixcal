@@ -249,21 +249,27 @@ function button(className: string, label: string, icon: SVGSVGElement, run: () =
 
 /** Orange for the one thing to do; the rest follows Proton's theme through its CSS variables. */
 const BUTTON_CSS = `
+  :host {
+    --tixcal-accent: #ee861f;
+    --tixcal-accent-hover: #f59432;
+    --tixcal-accent-fg: #1e1202;
+    --tixcal-pill-shadow: 0 1px 2px rgba(15, 20, 32, 0.25);
+  }
   button {
     font: inherit; font-weight: 600; cursor: pointer; border-radius: 8px; border: 1px solid transparent;
     display: inline-flex; align-items: center; justify-content: center; gap: 8px; white-space: nowrap;
     transition: background-color .12s ease;
   }
-  button:focus-visible { outline: 2px solid #ee861f; outline-offset: 2px; }
+  button:focus-visible { outline: 2px solid var(--tixcal-accent); outline-offset: 2px; }
   svg { flex: none; }
   /* Dark ink on the orange: white there is under 3:1. */
-  .join { color: #231503; background: #ee861f; border-color: #ee861f; }
-  .join:hover { background: #f59432; border-color: #f59432; }
+  .join { color: var(--tixcal-accent-fg); background: var(--tixcal-accent); border-color: var(--tixcal-accent); }
+  .join:hover { background: var(--tixcal-accent-hover); border-color: var(--tixcal-accent-hover); }
 `;
 
 const CARD_CSS = `
-  :host { display: block; margin: 0 0 1rem; }
   ${BUTTON_CSS}
+  :host { display: block; margin: 0 0 1rem; }
   .row { display: flex; flex-wrap: wrap; gap: 8px; }
   button { font-size: 14px; padding: 8px 14px; }
   .join { flex: 1 1 auto; }
@@ -288,16 +294,17 @@ function cardButtons(link: string): HTMLElement {
 }
 
 const PILL_CSS = `
-  :host {
-    position: absolute; top: 2px; right: 2px; z-index: 1;
-    height: min(22px, calc(100% - 4px)); min-height: 12px; display: flex;
-  }
   ${BUTTON_CSS}
-  button {
-    height: 100%; font-size: 11.5px; line-height: 1; gap: 4px; padding: 0 8px 0 6px; border-radius: 999px;
-    box-shadow: 0 1px 2px rgba(15, 20, 32, .25);
+  :host {
+    position: absolute; top: clamp(0px, calc((100% - 24px) / 2), 2px); right: 2px; z-index: 1;
+    height: 24px; min-height: 24px; min-width: 24px; display: flex; align-items: center;
   }
-  button.compact { padding: 0 5px; }
+  button {
+    height: 24px; min-height: 24px; min-width: 24px; font-size: 12px; line-height: 1; gap: 4px;
+    padding: 0 9px 0 7px; border-radius: 999px;
+    box-shadow: var(--tixcal-pill-shadow);
+  }
+  button.compact { padding: 0; width: 24px; }
   button.compact span { display: none; }
   svg { width: 13px; height: 13px; max-height: 100%; }
 `;

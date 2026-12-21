@@ -10,7 +10,7 @@ import { protonMessagesFor } from '../shared/i18n/proton';
 import type { MeetingDraft } from '../shared/messages';
 import type { RecurringScope } from '../tixeo/occurrences';
 import type { Ownership } from './ownership';
-import { draftChanged } from './sync';
+import { type ChangedField, changedFields, draftChanged } from './sync';
 
 /** What the editor shows at a given moment. */
 export interface Snapshot {
@@ -89,6 +89,8 @@ export type Action =
        * must not move that event's meeting.
        */
       readonly expectedStart?: string;
+      /** What changed compared to the baseline, for the short confirmation toast. */
+      readonly changes?: readonly ChangedField[];
     }
   /**
    * `series`: the meeting was created recurring, so every occurrence goes.
@@ -215,11 +217,20 @@ function commitSave(session: Session, snapshot: Snapshot): Step {
   if (snapshot.recurring && draft.recurrence === undefined) {
     return { session: cleared, actions: [{ type: 'notice', message: notices.recurring }] };
   }
+  const changes = cleared.baseline === null ? [] : changedFields(cleared.baseline, draft);
   if (!snapshot.recurring && !session.openedRecurring) {
     const expectedStart = cleared.baseline?.startDate;
     return {
       session: { ...cleared, baseline: draft },
-      actions: [{ type: 'update', id, draft, ...(expectedStart === undefined ? {} : { expectedStart }) }],
+      actions: [
+        {
+          type: 'update',
+          id,
+          draft,
+          ...(expectedStart === undefined ? {} : { expectedStart }),
+          ...(changes.length === 0 ? {} : { changes }),
+        },
+      ],
     };
   }
   // A series, or one in the making. Proton asks which occurrences when the
@@ -230,7 +241,15 @@ function commitSave(session: Session, snapshot: Snapshot): Step {
   if (scope === null) return { session: cleared, actions: [{ type: 'notice', message: notices.scopeUnknown }] };
   return {
     session: { ...cleared, baseline: draft, openedRecurring: snapshot.recurring },
-    actions: [{ type: 'update', id, draft, recurring: { scope, occurrenceStart } }],
+    actions: [
+      {
+        type: 'update',
+        id,
+        draft,
+        recurring: { scope, occurrenceStart },
+        ...(changes.length === 0 ? {} : { changes }),
+      },
+    ],
   };
 }
 

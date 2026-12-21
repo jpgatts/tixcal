@@ -53,26 +53,54 @@ export function injectMenuItem(): void {
   // creation still waiting for its sign-in, on another server perhaps.
   dropSignIn(CHOICE_TAG);
 
-  for (const choice of menuChoices(accounts, texts())) {
+  const choices = menuChoices(accounts, texts());
+  if (choices.length > 1) {
+    const heading = document.createElement('li');
+    heading.setAttribute(ITEM_MARK, 'heading');
+    heading.setAttribute('role', 'presentation');
+    heading.style.cssText =
+      'padding: 6px 14px 3px; font-size: 0.75rem; font-weight: 600; color: var(--text-weak, inherit); pointer-events: none; user-select: none;';
+    heading.textContent = texts().menuItem;
+    list.append(heading);
+  }
+
+  for (const choice of choices) {
     // A copy of Proton's own entry, so it inherits their layout and theme.
     const item = model.cloneNode(true) as HTMLLIElement;
     item.setAttribute(ITEM_MARK, choice.server ?? '');
     const button = item.querySelector('button');
     const label = button?.querySelector('div');
     if (button === null || button === undefined || label === null || label === undefined) return;
+    if (choice.ariaLabel !== undefined) button.setAttribute('aria-label', choice.ariaLabel);
     const iconClass = label.querySelector('svg')?.getAttribute('class') ?? '';
     const icon = tixeoIcon(iconClass);
     const text = document.createElement('span');
-    text.textContent = choice.label;
+    text.style.minWidth = '0';
+    text.style.display = 'flex';
+    text.style.flexDirection = 'column';
+    text.style.alignItems = 'flex-start';
+    text.style.lineHeight = '1.3';
+    const primary = document.createElement('span');
+    primary.textContent = choice.label;
+    if (choice.monoLabel === true) {
+      primary.style.fontFamily = 'ui-monospace, "SF Mono", Menlo, Consolas, monospace';
+      primary.style.fontSize = '0.92em';
+    }
+    text.append(primary);
+    if (choice.detail !== undefined) {
+      const sub = document.createElement('span');
+      sub.textContent = choice.detail;
+      sub.style.fontSize = '0.82em';
+      sub.style.color = 'var(--text-weak, inherit)';
+      text.append(sub);
+    }
     label.replaceChildren(icon, text);
     // Proton's entry is one line high, and its `flex` wraps: a long label
-    // ("· cloud.tixeo.com (not signed in)") went under the icon and over the
-    // next entry. The icon stays on the left, the label wraps beside it, and
-    // the entry grows with it.
+    // went under the icon and over the next entry. The icon stays on the left,
+    // the label stacks beside it, and the entry grows with it.
     label.style.flexWrap = 'nowrap';
     label.style.alignItems = 'center';
     icon.style.flexShrink = '0';
-    text.style.minWidth = '0';
     button.style.height = 'auto';
     button.style.minHeight = 'var(--h-custom, 3.125rem)';
     button.addEventListener('click', (event) => {

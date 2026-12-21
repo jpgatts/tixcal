@@ -4,8 +4,10 @@
 
 import type { ProbeId } from '../src/proton/probes';
 import type { ActivityEntry } from '../src/shared/activity';
+import { backgroundFr } from '../src/shared/i18n/background';
 import type { AccountStatus, CalendarTab, ProfileSummary } from '../src/shared/messages';
 import type { AccessKey } from '../src/tixeo/profile-options';
+import { MIN_VERSION } from '../src/tixeo/version';
 
 export interface Scenario {
   /** In a few words, for the index page. */
@@ -59,13 +61,13 @@ const testIn: AccountStatus = {
 const testOut: AccountStatus = { signedIn: false, server: 'test.tixeo.com', version: '18.2.2' };
 const unreachable: AccountStatus = {
   ...cloudOut,
-  error: 'Le serveur Tixeo ne répond pas. Vérifiez votre connexion à Internet, puis réessayez.',
+  error: backgroundFr.service.network,
 };
 const tooOld: AccountStatus = {
   signedIn: false,
   server: 'tixeo.exemple.org',
   version: '18.1.2',
-  error: 'tixeo.exemple.org est en version 18.1.2 : l’extension demande Tixeo 18.2 ou plus récent.',
+  error: backgroundFr.service.tooOld('tixeo.exemple.org', '18.1.2', MIN_VERSION),
 };
 
 const journal: readonly BenchEntry[] = [
@@ -74,10 +76,10 @@ const journal: readonly BenchEntry[] = [
   {
     minutesAgo: 95,
     operation: 'delete',
-    outcome: 'partial',
+    outcome: 'skipped',
     server: 'cloud.tixeo.com',
     subject: 'Revue mensuelle',
-    message: 'Réunion Tixeo non supprimée\nElle a déjà commencé\u00a0: supprimez-la depuis le client web Tixeo une fois terminée.',
+    message: backgroundFr.eventDeleted.started,
   },
   { minutesAgo: 26 * 60, operation: 'create', outcome: 'done', server: 'cloud.tixeo.com', subject: 'Atelier sécurité' },
 ];
@@ -89,7 +91,7 @@ const journalWarn: readonly BenchEntry[] = [
     outcome: 'signed-out',
     server: 'test.tixeo.com',
     subject: 'Comité de direction',
-    message: 'Connectez-vous au client web Tixeo dans ce navigateur, puis réessayez.',
+    message: backgroundFr.service.signedOut,
   },
   ...journal,
 ];
@@ -125,14 +127,14 @@ export type ScenarioName = keyof typeof SCENARIOS;
 /** The messages shown over Proton, by what they are about (./toast.ts). */
 export const TOASTS = {
   creating: 'Création en cours',
-  added: 'Réunion ajoutée, avec « Retirer la réunion »',
-  addedOnce: 'Ajoutée sans répétition',
+  added: 'Réunion créée, avec « Supprimer la réunion »',
+  addedOnce: 'Créée pour une seule date',
   signin: 'Connexion à Tixeo requise',
   waiting: 'En attente de la connexion',
-  notwhole: 'Modification non appliquée à une série',
+  notwhole: 'Mise à jour non appliquée à une série',
   failed: 'Échec de mise à jour, avec sa raison',
   deleted: 'Réunion supprimée avec l’événement',
-  orphan: 'Réunion créée, éditeur fermé',
+  orphan: 'Réunion créée, événement fermé',
   notcreated: 'Événement déjà terminé',
 } as const;
 

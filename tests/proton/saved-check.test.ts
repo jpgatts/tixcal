@@ -10,7 +10,7 @@ const mocks = vi.hoisted(() => ({
 
 vi.mock('@/src/proton/frequency-reader', () => ({ readEventJoin: mocks.readEventJoin }));
 vi.mock('@/src/proton/toast', () => ({ showToast: mocks.showToast }));
-vi.mock('@/src/proton/content/meeting-calls', () => ({ runDelete: mocks.runDelete }));
+vi.mock('@/src/proton/content/meeting-calls', () => ({ runDelete: mocks.runDelete, openTixeoActions: () => [] }));
 vi.mock('@/src/proton/content/page', () => ({ texts: () => ({ page: { savedUnseen: 'gardée' } }) }));
 
 import { bindLifecycle } from '../../src/proton/content/lifecycle';

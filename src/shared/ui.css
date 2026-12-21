@@ -92,36 +92,44 @@
   --accent-hover: #f7a24a;
   /* Dark ink on the orange: white there is 2.6:1, this is over 7:1. */
   --accent-fg: #1e1202;
-  /* Orange as text, dark enough to read on light surfaces. */
-  --accent-text: #b25807;
+  /* Orange as text, dark enough to read (≥ 5.5:1) on light surfaces. */
+  --accent-text: #9a4a04;
   --accent-soft: #fff4e8;
-  --accent-border: rgba(238, 134, 31, 0.48);
-  --accent-glow: rgba(238, 134, 31, 0.22);
-  /* On the navy band: the second voice, tinted from the navy rather than grey. */
-  --band-sub: #a9b8d4;
-  --band-sub-body: #b5c3de;
-  --band-ok: #34d399;
-  --band-ok-fg: #062519;
-  --band-ok-glow: rgba(52, 211, 153, 0.42);
-  --band-warn: #f8b46d;
+  --accent-border: rgba(178, 88, 7, 0.42);
+  /* The popup band adapts to light and dark themes. */
+  --band-bg: linear-gradient(180deg, #eef3fb 0%, #e6edf8 100%);
+  --band-fg: #182032;
+  --band-sub: #4b5873;
+  --band-sub-body: #3e4b64;
+  --band-border: rgba(47, 55, 75, 0.16);
+  --band-node-bg: #ffffff;
+  --band-node-border: rgba(47, 55, 75, 0.18);
+  --band-node-fg: #182032;
+  --band-ok: #127842;
+  --band-ok-fg: #ffffff;
+  --band-warn: #9a4a04;
+  --band-wire-pending: rgba(47, 55, 75, 0.22);
+  --band-wire-cut: rgba(154, 74, 4, 0.65);
+  --band-ghost-bg: #ffffff;
+  --band-ghost-hover: #f6f8fc;
+  --band-ghost-fg: #182032;
+  --band-ghost-border: rgba(47, 55, 75, 0.22);
   --warn-bg: #fff4e8;
-  --warn-fg: #b25807;
+  --warn-fg: #9a4a04;
   --secondary-bg: #ffffff;
   --secondary-hover: #edf2f9;
   --secondary-fg: #182032;
   --ghost-hover: rgba(47, 55, 75, 0.07);
   --ok-bg: #e7f8f0;
   --ok-fg: #0f683a;
-  --ok-dot: #1ea85a;
-  --ok-glow: rgba(30, 168, 90, 0.32);
+  --ok-dot: #127842;
   --avatar-bg: linear-gradient(135deg, #2f3b57, #1e263b);
   --avatar-fg: #ffffff;
   --popover-bg: #ffffff;
   --error-bg: #fef2f2;
   --error-border: #fecaca;
   --error-fg: #b91c1c;
-  --error-dot: #ef4444;
-  --error-glow: rgba(239, 68, 68, 0.34);
+  --error-dot: #dc2626;
   --shadow-pop: 0 12px 32px rgba(15, 23, 42, 0.1), 0 1px 3px rgba(15, 23, 42, 0.08);
   --shadow-card: 0 4px 18px rgba(15, 23, 42, 0.06);
   --kbd-bg: #e9eef6;
@@ -136,7 +144,7 @@
     --surface-2: #1d273d;
     --surface-subtle: #171f31;
     --fg: #f3f6fc;
-    --muted: #8f9fba;
+    --muted: #98a8c3;
     --line: rgba(148, 163, 184, 0.14);
     --line-strong: rgba(148, 163, 184, 0.24);
     --field: #101521;
@@ -150,9 +158,23 @@
     --accent-text: #f7a048;
     --accent-soft: rgba(238, 134, 31, 0.13);
     --accent-border: rgba(238, 134, 31, 0.44);
-    --accent-glow: rgba(238, 134, 31, 0.28);
+    --band-bg: linear-gradient(180deg, #242f47 0%, #1a2235 100%);
+    --band-fg: #ffffff;
     --band-sub: #a9b8d4;
-    --band-sub-body: #b5c3de;
+    --band-sub-body: #c0cde4;
+    --band-border: rgba(255, 255, 255, 0.1);
+    --band-node-bg: rgba(255, 255, 255, 0.08);
+    --band-node-border: rgba(255, 255, 255, 0.16);
+    --band-node-fg: #ffffff;
+    --band-ok: #34d399;
+    --band-ok-fg: #062519;
+    --band-warn: #f8b46d;
+    --band-wire-pending: rgba(255, 255, 255, 0.22);
+    --band-wire-cut: rgba(238, 134, 31, 0.6);
+    --band-ghost-bg: rgba(255, 255, 255, 0.08);
+    --band-ghost-hover: rgba(255, 255, 255, 0.15);
+    --band-ghost-fg: #ffffff;
+    --band-ghost-border: rgba(255, 255, 255, 0.18);
     --warn-bg: rgba(238, 134, 31, 0.13);
     --warn-fg: #f7a048;
     --secondary-bg: #171f31;
@@ -162,7 +184,6 @@
     --ok-bg: rgba(52, 211, 153, 0.15);
     --ok-fg: #34d399;
     --ok-dot: #34d399;
-    --ok-glow: rgba(52, 211, 153, 0.42);
     /* Not the orange: it is kept for what asks for an action. */
     --avatar-bg: linear-gradient(135deg, #2f3b57, #1e263b);
     --avatar-fg: #ffffff;
@@ -171,7 +192,6 @@
     --error-border: rgba(248, 113, 113, 0.35);
     --error-fg: #fca5a5;
     --error-dot: #f87171;
-    --error-glow: rgba(248, 113, 113, 0.4);
     --shadow-pop: 0 12px 34px rgba(0, 0, 0, 0.34), 0 1px 2px rgba(0, 0, 0, 0.22);
     --shadow-card: 0 4px 16px rgba(0, 0, 0, 0.16);
     --kbd-bg: rgba(255, 255, 255, 0.07);
@@ -271,24 +291,18 @@ kbd {
   font-weight: 700;
   background: linear-gradient(180deg, var(--accent-hi) 0%, #e47d17 100%);
   color: var(--accent-fg);
-  border-color: rgba(255, 255, 255, 0.22);
-  box-shadow:
-    0 4px 14px var(--accent-glow),
-    inset 0 1px 0 rgba(255, 255, 255, 0.34);
+  border-color: rgba(120, 53, 15, 0.18);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.28);
 }
 
 .btn.primary:hover:not(:disabled) {
   background: linear-gradient(180deg, var(--accent-hover) 0%, var(--accent) 100%);
-  box-shadow:
-    0 5px 16px var(--accent-glow),
-    inset 0 1px 0 rgba(255, 255, 255, 0.4);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.36);
 }
 
 .btn.primary.compact {
   border-color: transparent;
-  box-shadow:
-    0 2px 8px var(--accent-glow),
-    inset 0 1px 0 rgba(255, 255, 255, 0.3);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.25);
 }
 
 .btn.secondary {
@@ -301,16 +315,15 @@ kbd {
   background: var(--secondary-hover);
 }
 
-/* On the navy band: an action that is there if wanted, not one that is asked for. */
+/* On the band: an action that is there if wanted, not one that is asked for. */
 .btn.ghost {
-  background: rgba(255, 255, 255, 0.08);
-  color: #ffffff;
-  border-color: rgba(255, 255, 255, 0.18);
-  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.12);
+  background: var(--band-ghost-bg);
+  color: var(--band-ghost-fg);
+  border-color: var(--band-ghost-border);
 }
 
 .btn.ghost:hover:not(:disabled) {
-  background: rgba(255, 255, 255, 0.15);
+  background: var(--band-ghost-hover);
 }
 
 .btn:disabled {

@@ -83,23 +83,37 @@ describe('menu label', () => {
 
 describe('parameterised texts', () => {
   it('fill in their argument', () => {
-    expect(en.page.addedOnce('repeats every N years')).toBe(
-      'Tixeo meeting added, without repetition\n' +
-        'Tixeo cannot reproduce this repetition (repeats every N years). Save the event to send the invitations.',
+    expect(en.recurrence.everyNYears(2)).toBe('repeats every 2 years');
+    expect(fr.recurrence.everyNYears(3)).toBe('répétition tous les 3 ans');
+    expect(en.page.addedOnce(en.recurrence.everyNYears(2), 'Dec 15')).toBe(
+      'Tixeo meeting created for Dec 15 only\n' +
+        'Tixeo cannot reproduce this repetition (repeats every 2 years): following dates will not have a Tixeo meeting. Save the event to send the invitations.',
     );
-    expect(fr.session.unreadable(undefined)).toBe('Réunion Tixeo non mise à jour');
+    expect(fr.session.unreadable(undefined)).toBe(
+      'Réunion Tixeo non mise à jour\nTixCal n’a pas pu lire la date ou l’heure de cet événement. Vérifiez la réunion dans le client web Tixeo.',
+    );
     expect(en.session.unreadable(en.draft.allDay)).toBe(
-      'Tixeo meeting not updated\nA Tixeo meeting needs a start and end time: uncheck “All day”.',
+      'Tixeo meeting not updated\nA Tixeo meeting needs a start and end time: uncheck “All day”. Your event is saved in Proton.',
     );
+    expect(fr.page.deleted.single('16 déc.')).toBe('Réunion du 16 déc. supprimée\nLa date du 16 déc. a été supprimée dans Proton.');
+    expect(en.page.deleted.single('Dec 16')).toBe('Dec 16 Tixeo meeting deleted\nThe Dec 16 date was deleted in Proton.');
+    expect(fr.background.unknownRequest('debug')).not.toContain('debug');
+    expect(en.background.unknownRequest('debug')).not.toContain('debug');
   });
 
-  it('uses a dedicated label for partial deletions', () => {
-    expect(fr.popup.activity.label('delete', true, false)).toBe('Réunion supprimée');
-    expect(fr.popup.activity.label('delete', false, true)).toBe('Suppression partielle');
-    expect(fr.popup.activity.label('delete', false, false)).toBe('Réunion non supprimée');
-    expect(en.popup.activity.label('delete', true, false)).toBe('Meeting deleted');
-    expect(en.popup.activity.label('delete', false, true)).toBe('Partially deleted');
-    expect(en.popup.activity.label('delete', false, false)).toBe('Meeting not deleted');
+  it('uses dedicated labels for partial and skipped operations', () => {
+    expect(fr.popup.activity.label('delete', 'done')).toBe('Réunion supprimée');
+    expect(fr.popup.activity.label('delete', 'partial')).toBe('Suppression partielle');
+    expect(fr.popup.activity.label('delete', 'skipped')).toBe('Réunion non supprimée');
+    expect(fr.popup.activity.label('delete', 'failed')).toBe('Réunion non supprimée');
+    expect(fr.popup.activity.label('update', 'partial')).toBe('Mise à jour incomplète');
+    expect(fr.popup.activity.label('update', 'skipped')).toBe('Réunion non mise à jour');
+    expect(en.popup.activity.label('delete', 'done')).toBe('Meeting deleted');
+    expect(en.popup.activity.label('delete', 'partial')).toBe('Partially deleted');
+    expect(en.popup.activity.label('delete', 'skipped')).toBe('Meeting not deleted');
+    expect(en.popup.activity.label('delete', 'failed')).toBe('Meeting not deleted');
+    expect(en.popup.activity.label('update', 'partial')).toBe('Update incomplete');
+    expect(en.popup.activity.label('update', 'skipped')).toBe('Meeting not updated');
   });
 });
 

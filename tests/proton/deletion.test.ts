@@ -184,4 +184,57 @@ describe('deletion flow', () => {
     await Promise.resolve();
     expect(mocks.showToast).not.toHaveBeenCalled();
   });
+
+  it('injects a notice inside Proton’s delete prompt for owned events only and cleans it up on forgetDeletion', () => {
+    document.documentElement.lang = 'fr';
+    const delBtn = renderCard();
+    noticeDeletion(mouseEvent(delBtn));
+    document.body.insertAdjacentHTML('beforeend', PROMPT_HTML);
+    syncDeletionPrompt();
+    const note = document.querySelector('[data-tixcal-delete-note]');
+    expect(note).not.toBeNull();
+    expect(note?.textContent).toContain('TixCal supprimera aussi');
+
+    // Does not duplicate on repeated frames.
+    syncDeletionPrompt();
+    expect(document.querySelectorAll('[data-tixcal-delete-note]')).toHaveLength(1);
+
+    forgetDeletion();
+    expect(document.querySelector('[data-tixcal-delete-note]')).toBeNull();
+
+    // Someone else's invitation: no notice injected.
+    mocks.readOwnership.mockReturnValue('other');
+    noticeDeletion(mouseEvent(renderCard()));
+    document.body.insertAdjacentHTML('beforeend', RECURRING_PROMPT_HTML);
+    syncDeletionPrompt();
+    expect(document.querySelector('[data-tixcal-delete-note]')).toBeNull();
+  });
+
+  it('offers Retry on transient eventDeleted failure and omits it on permanent errors', async () => {
+    document.documentElement.lang = 'fr';
+    mocks.send.mockResolvedValueOnce({ ok: false, reason: 'error', message: 'Réseau', retryable: true });
+    const delBtn = renderCard();
+    noticeDeletion(mouseEvent(delBtn));
+    document.body.insertAdjacentHTML('beforeend', PROMPT_HTML);
+    const prompt = document.querySelector(SELECTORS.prompt) as Element;
+    prompt.remove();
+    noticeDeletionPrompt(prompt);
+    await vi.waitFor(() => {
+      const call = mocks.showToast.mock.calls.at(-1);
+      expect(call?.[0]).toBe('error');
+      expect(call?.[2]?.actions?.[0]?.label).toBe('Réessayer');
+    });
+
+    mocks.send.mockResolvedValueOnce({ ok: false, reason: 'error', message: 'Déjà commencée' });
+    noticeDeletion(mouseEvent(renderCard()));
+    document.body.insertAdjacentHTML('beforeend', PROMPT_HTML);
+    const prompt2 = document.querySelector(SELECTORS.prompt) as Element;
+    prompt2.remove();
+    noticeDeletionPrompt(prompt2);
+    await vi.waitFor(() => {
+      const call = mocks.showToast.mock.calls.at(-1);
+      expect(call?.[0]).toBe('error');
+      expect(call?.[2]?.actions).toBeUndefined();
+    });
+  });
 });
